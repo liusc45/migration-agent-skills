@@ -117,7 +117,7 @@ All 60 pstack skills from [cursor/plugins `pstack/`](https://github.com/cursor/p
 python3 scripts/validate_skills.py
 ```
 
-The same checks run in CI ([.github/workflows/validate-skills.yml](.github/workflows/validate-skills.yml)): YAML frontmatter of every `SKILL.md`, no broken relative links inside `modernize-backend`, and a basic scan for secrets and personal emails.
+The same checks are meant to run in CI on every push to `main` and every pull request: YAML frontmatter of every `SKILL.md`, no broken relative links inside `modernize-backend`, and a basic scan for secrets and personal emails.
 
 ## License
 
