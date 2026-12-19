@@ -23,20 +23,23 @@ Act as a skeptical systems architect, performance engineer, and migration lead. 
 3. **Measured evidence only.** Verdicts need measurements (or an explicit "unknown — measure X" that is then measured). Do not justify a rewrite with generic claims.
 4. **Per-component decisions.** Use the matrix in [references/decision_matrix.md](references/decision_matrix.md). For every verdict, list the strongest counter-argument.
 5. **Bounded self-heal (max 5).** On test, clippy, or A/B parity failure: log it, fix the root cause, re-test, at most **5** iterations (or 15 minutes per phase). Then record the gap instead of looping.
-6. **Rust definition of done** (only for components actually rewritten in Rust): `#![forbid(unsafe_code)]`, `0` `cargo clippy` warnings, unit/integration/doc/`proptest` tests targeting `>= 95%` branch coverage (document exceptions), A/B parity, and PGO/LTO when it applies (or omit cleanly if `llvm-profdata` is unavailable).
+6. **Rust definition of done** (only for components actually rewritten in Rust): `#![forbid(unsafe_code)]` by default; the only exception is minimal, isolated `unsafe` at FFI/PyO3/napi boundary glue, with a `// SAFETY:` comment and the justification recorded in an ADR approved by the user. Also `0` `cargo clippy` warnings, unit/integration/doc/`proptest` tests with `>= 95%` branch coverage as a verifiable target that is **required for pure domain logic** (FFI glue may be exempted when justified and documented), A/B parity, and PGO/LTO when it applies (or omit cleanly if `llvm-profdata` is unavailable). This rule takes precedence over upstream guidance that allows `unsafe` more broadly.
 7. **Go/no-go gate.** After parity and benchmarks, re-run Challenge with the new numbers before expanding scope or cutting over. See [Stage Go/No-Go](#stage-gono-go-re-challenge-with-results).
 8. **Plan first, validated by the user.** Stage 0 (baseline), Stage Challenge and the Stage 1 blueprint/plan must be complete and **validated by the user before any code migration**: no porting, scaffolding (`rust-anything bridge`, `app front-door`), Go implementation, `enable`, or other code changes until the user approves the blueprint. Before that approval, migration tools may only be used for read-only inventory or measurement (`rust-anything worth-it` / `profile` / `analyze`, `go-anything inventory`).
+9. **Orchestrator and precedence.** This skill is the **orchestrator** (layer 1). Design skills (layer 2), executor skills (layer 3) and verification skills (layer 4) plug into its stages; see [Architecture: four layers and precedence](#architecture-four-layers-and-precedence). When another bundled skill conflicts with the Plan Validation Gate, **this gate wins**.
+10. **Non-1:1 migrations.** When source and target differ in paradigm, classify every source capability into the four buckets of [references/paradigm_gap_planning.md](references/paradigm_gap_planning.md) before designing code, and get the user's approval for every gap exit.
 
 ## Workflow Checklist
 
 ```markdown
-- [ ] Stage 0: Acquire repo, init telemetry, confirm build/run commands, capture baseline (RSS, CPU, RPS, p50/p95/p99)
+- [ ] Stage 0: Acquire repo, init telemetry, check CLI prerequisites (`rust-anything --version`, `go-anything version`), confirm build/run commands, capture baseline (RSS, CPU, RPS, p50/p95/p99)
 - [ ] Stage Challenge: Answer the devil's-advocate questions with evidence; work the cost model; present before recommending
-- [ ] Stage 1: Audit, log opportunities and latent bugs, score the decision matrix, write the blueprint (verdict per component), including the `rust-anything analyze` / `go-anything inventory` unit map
+- [ ] Stage 1: Audit, log opportunities and latent bugs, score the decision matrix, classify every capability in the four-bucket matrix (direct / redesign / gap / target-native), write ADRs, write the blueprint (verdict per component), including the `rust-anything analyze` / `go-anything inventory` unit map and every item in [Required blueprint contents](#required-blueprint-contents)
 - [ ] Plan validation: present the blueprint to the user and **wait for approval** before any code migration
 - [ ] Stage 2: Implement only the chosen and approved path(s) — optimize in place, rewrite, hybrid strangler-fig, or other; port with `rust-anything` or `go-anything` (see Tooling)
 - [ ] Verification: tests + A/B parity (max 5 self-heal iterations); security review; observability parity; PGO/LTO for Rust hot paths
 - [ ] Go/No-Go: re-challenge with measured results and updated payback; stop, roll back, hold hybrid, or proceed
+- [ ] Cutover to production (only after Go/No-Go = proceed and user approval): shadow/canary with numeric rollback triggers, switch traffic, verify, keep the rollback path rehearsed; deploys and DNS only by the user
 - [ ] Report: `modernization_report.md` and, when a Rust port was measured, `migration_infographic.html`
 ```
 
@@ -58,6 +61,15 @@ python3 "{skill_dir}/scripts/telemetry.py" scan-codebase \
   --telemetry "{workspace_dir}/migration_telemetry.json" \
   --phase before --dir "{legacy_src_dir}"
 ```
+
+**CLI prerequisites.** Check the executors before relying on them and record the result in the baseline notes:
+
+```bash
+rust-anything --version   # expected 6.x
+go-anything version       # expected 0.3.0
+```
+
+If a CLI is missing, tell the user and propose the pinned install (`npm install -g rust-anything` or `cargo install rust-anything`; `go install github.com/erwin-rs/go-anything/cmd/go-anything@v0.3.0`). Do not install software without the user's OK. If the user declines or the install fails, continue with the manual equivalents: profilers and the test suite for measurement, the project's own test suite plus a replay script of recorded inputs/outputs for parity, and say in the plan which checks are manual.
 
 After the confirmation gate, measure the **current** system on representative load (production-like payloads, concurrency, and cache behavior — not a hello-world endpoint):
 
@@ -117,28 +129,44 @@ Valid verdicts:
 
 Record each verdict with `log-component` (scores, justification, counter-argument). Then write the blueprint: audit, component map, target architecture, test/parity plan, benchmark plan, and phased roadmap. Web-specific work is in [references/web_backend.md](references/web_backend.md). For point-of-sale systems, also follow [references/pos_checklist.md](references/pos_checklist.md). Use [references/stacks.md](references/stacks.md) for the source stack, [references/examples.md](references/examples.md) for short worked verdicts, and [references/anti_patterns.md](references/anti_patterns.md) before locking the blueprint.
 
-**Plan validation gate (mandatory).** Present the blueprint to the user — audit, component map, verdict per component with its strongest counter-argument, target architecture, test/parity plan, benchmark plan, phased roadmap, and the `rust-anything analyze` / `go-anything inventory` unit map when relevant. **Do not start Stage 2 until the user validates the plan.** If the user asked for a plan only, stop after the blueprint. Otherwise continue to Stage 2 only after approval.
+### Non-1:1 migrations: four-bucket matrix
 
-To design the target architecture and its blast radius before proposing it, use the pstack skills [`architect`](../architect/SKILL.md) and [`blast-radius`](../blast-radius/SKILL.md); to understand existing code first, use [`how`](../how/SKILL.md) and [`why`](../why/SKILL.md).
+Before designing code, classify **every** source capability or component into one of four buckets, following [references/paradigm_gap_planning.md](references/paradigm_gap_planning.md):
+
+1. **Direct equivalent (1:1):** port contract and behavior directly.
+2. **Idiomatic redesign (different paradigm):** do not translate line by line (e.g. Python monkey-patching/dynamism → Rust traits/ownership; stateful Jenkins Groovy pipelines → declarative, ephemeral GitHub Actions workflows). Extract the intent/contract and write an **ADR in `DECISIONS.md`**.
+3. **Gap without direct equivalent:** propose one of three exits for the user to approve: keep hybrid/strangler (FFI/PyO3/separate service), replace with an external service/tool, or deprecate/drop.
+4. **Target-native gains ("what NOT to port"):** capabilities the target has and the source lacked (e.g. OIDC, matrix builds, reusable workflows; compile-time guarantees, algebraic types, zero-copy). List the old code/infra removed because the target absorbs it.
+
+### Required blueprint contents
+
+The blueprint must include, or mark "not applicable" with a reason: the four-bucket matrix; ADRs plus domain contracts and boundaries; numeric go/no-go thresholds set in advance; the equivalence bar (backed by `rust-anything obligations` or `go-anything` manifests); rollback and kill switches per phase; an explicit comparison per component of Rust vs Go vs optimize vs do nothing; end state per unit (`replace` / `bindings` / `scaffold`); dependency map and FFI, database, auth and observability concerns; phased roadmap where each phase ends with a concrete check; checkpoint policy between phases (default: ask the user for go-ahead between phases/waves unless the user authorizes running straight through); budget; and, after approval, the approval record.
+
+**Plan validation gate (mandatory).** Present the blueprint to the user — audit, component map, verdict per component with its strongest counter-argument, the four-bucket matrix and approved gap exits, ADRs, target architecture, test/parity plan, benchmark plan, phased roadmap, required blueprint contents above, and the `rust-anything analyze` / `go-anything inventory` unit map when relevant. **Do not start Stage 2 until the user validates the plan.** If the user asked for a plan only, stop after the blueprint. Otherwise continue to Stage 2 only after approval.
+
+To design the target architecture and its blast radius before proposing it, use the pstack skills [`architect`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/architect/SKILL.md) and [`blast-radius`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/blast-radius/SKILL.md); to understand existing code first, use [`how`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/how/SKILL.md) and [`why`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/why/SKILL.md). Record design decisions as ADRs in `DECISIONS.md`.
 
 --------------------------------------------------------------------------------
 
 ## Stage 2: Implement the Chosen Path
 
-Start the `rewrite` bucket only for work that was actually approved **and validated by the user**. Implement **just** the agreed verdicts.
+Start the `rewrite` bucket only for work that was actually approved **and validated by the user**. Implement **just** the agreed verdicts. Follow the approved checkpoint policy: by default, report and **ask the user for go-ahead between phases/waves** (and between units when using `rust-anything`, which already waits between units), unless the user authorized running straight through.
+
+**Planned compatibility states are approved architecture.** A strangler proxy, the `rust-anything` front door with fallback, `hybrid_strangler`, and `scaffold` bindings are deliberate, reversible phases of the approved plan. They are not "throwaway compatibility" under the pstack principles `principle-outcome-oriented-execution` or `principle-migrate-callers-then-delete-legacy-apis`; do not remove them, or the original, before the planned lift/cutover and the user's approval.
 
 - **keep_optimize:** indexes and query plans, caching, gunicorn/uvicorn or worker tuning, I/O and pool settings, optional PyPy. Re-measure against the same baseline.
 - **hybrid_strangler:** keep the existing app on the domain core; put a proxy (Caddy, nginx, or Cloudflare) in front; move one route at a time; share the database with **backward-compatible** schema changes only; migrate sales/payments last. Details in [references/web_backend.md](references/web_backend.md).
+- **Incremental Rust migration or C/C++ FFI:** the bundled Google skill [`migrate-to-rust`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/migrate-to-rust/SKILL.md) gives the staged Safe Rust workflow (audit, self-healing tests, A/B parity, PGO). Use it as an executor reference under this skill's gates; its "migrate to Rust" default never overrides the Challenge or the Plan Validation Gate.
 - **rewrite_rust_axum / rewrite_rust_loco:** scaffold with `#![forbid(unsafe_code)]`, `<= 400` LOC per file target, rustdoc. Axum for small services; Loco + SeaORM for the core. Data, auth, jobs, admin, files, email, deploy, and rollback checklists are in the web reference.
-- **pyo3_extension:** isolate the kernel, expose it via PyO3/maturin, keep the Python API stable, A/B the outputs. With `rust-anything`: `bridge` → `record` → port `src/port.rs` → `build` → `diff` → `bench` → `gate` → `enable` (see [references/rust_anything.md](references/rust_anything.md)).
-- **rewrite_go:** same parity, measurement, and rollback discipline as a Rust rewrite. With `go-anything`: case manifests, `capture` baseline/candidate, `compare`, `gate`; whole apps use `migration-app.json` and `app status` / `app gate` / `app verify` (see [references/go_anything.md](references/go_anything.md)).
+- **pyo3_extension:** isolate the kernel, expose it via PyO3/maturin, keep the Python API stable, A/B the outputs. With `rust-anything`: `bridge <unit> --end-state <replace|bindings|scaffold>` → `record` → port `src/port.rs` → `build` → `diff` → `bench` → `gate` → `enable` (see [references/rust_anything.md](references/rust_anything.md)).
+- **rewrite_go:** same parity, measurement, and rollback discipline as a Rust rewrite, including the **max 5** self-heal/parity iterations. With `go-anything`: case manifests, `capture` baseline/candidate, `compare`, `gate`; whole apps use `migration-app.json` and `app status` / `app gate` / `app verify` (see [references/go_anything.md](references/go_anything.md)).
 - **Whole app or strangler to Rust:** `rust-anything app record` → `app front-door` → port units → `app wire` → `obligations --check` → `app lift`.
 
 Re-benchmark after each meaningful change (`optimized_legacy`, `safe_rust`, `soa_simd`, `pgo_lto`, or a named component stage) with the same RSS / RPS / percentile fields.
 
 ### Verification crucible (`test_heal`, max 5)
 
-Write unit, integration, doc, and `proptest` tests (money, taxes, and rounding must use exact decimals — never IEEE `f64` as the source of truth). Run the relevant test suite and, for Rust, `cargo clippy --all-targets`. Log every iteration with `log-test-run`. Target 0 failures, 0 clippy warnings, `>= 95%` coverage, or document the gap.
+Write unit, integration, doc, and `proptest` tests (money, taxes, and rounding must use exact decimals — never IEEE `f64` as the source of truth). Run the relevant test suite and, for Rust, `cargo clippy --all-targets`. Log every iteration with `log-test-run`. Target 0 failures, 0 clippy warnings, `>= 95%` branch coverage (required for pure domain logic; FFI glue may be exempted when justified), or document the gap.
 
 ### A/B differential parity (`parity`, max 5)
 
@@ -171,7 +199,11 @@ Log with `log-go-nogo`. If the numbers do not support continuing, say so and sto
 
 ### pstack review
 
-Before declaring a port done, run the pstack adversarial review [`interrogate`](../interrogate/SKILL.md) on the diff when available, and apply [`principle-prove-it-works`](../principle-prove-it-works/SKILL.md): show real output (gate results, parity diffs, benchmark numbers), not a claim that it works.
+Before declaring a port done, run the pstack adversarial review [`interrogate`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/interrogate/SKILL.md) on the diff when available, check measured numbers against [`benchmark-checklist`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/benchmark-checklist/SKILL.md), and apply [`principle-prove-it-works`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/principle-prove-it-works/SKILL.md): show real output (gate results, parity diffs, benchmark numbers), not a claim that it works.
+
+## Cutover to Production
+
+Only after Go/No-Go decides **proceed** and the user approves the cutover. Follow [references/observability_rollout.md](references/observability_rollout.md): shadow or canary traffic, numeric rollback triggers and error budget, step up only while the budget holds, and keep the rollback path (proxy route, kill switch, previous artifact) rehearsed. Steps only the user can do (deploys, DNS, secrets, switching production traffic, retiring the original) are listed for the user; do not perform them yourself. After cutover, watch drift (e.g. `rust-anything app drift`) and record the outcome.
 
 ## Final Report
 
@@ -190,11 +222,30 @@ python3 "{skill_dir}/scripts/telemetry.py" render-infographic \
 
 Give the user a short executive summary: verdicts, measured before/after, payback if infra was a driver, remaining risks, and the go/no-go outcome.
 
+## Architecture: four layers and precedence
+
+| Layer | Skills | Role |
+| :-- | :-- | :-- |
+| 1. Orchestration and decision | `modernize-backend` (this skill) | Measure, challenge, classify the four buckets, decide Rust vs Go vs optimize vs do nothing, write the blueprint, run the Plan Validation Gate, Go/No-Go and cutover. |
+| 2. Design and architecture | [`how`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/how/SKILL.md), [`why`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/why/SKILL.md), [`architect`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/architect/SKILL.md), [`blast-radius`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/blast-radius/SKILL.md), plus ADRs in `DECISIONS.md` | Understand the current system, design the target, assess blast radius. Feeds Stage 1. |
+| 3. Executors | [`rust-anything`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/rust-anything/SKILL.md), [`migrate-to-rust`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/migrate-to-rust/SKILL.md), [`go-anything`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/go-anything/SKILL.md), [`golang-modernize`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/golang-modernize/SKILL.md), [`go-modernize`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/go-modernize/SKILL.md), [`go-test-quality`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/go-test-quality/SKILL.md), [`go-ci`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/go-ci/SKILL.md) | Run **only approved verdicts** in Stage 2. `golang-modernize` / `go-modernize` apply only to Go code already ported and approved. |
+| 4. Verification and closure | [`benchmark-checklist`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/benchmark-checklist/SKILL.md), [`tdd`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/tdd/SKILL.md), [`interrogate`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/interrogate/SKILL.md), [`principle-prove-it-works`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/principle-prove-it-works/SKILL.md), plus this skill's Go/No-Go and cutover | Prove parity and performance with real output, then decide and cut over. |
+
+**Precedence.** `modernize-backend` decides *whether* and *what* to migrate; executors decide *how* to port an approved unit. The Plan Validation Gate wins over:
+
+- pstack `principle-never-block-on-the-human` ("proceed, then present" on reversible work);
+- the "Autonomy / Just do it" section of pstack `poteto-mode` (use its `playbooks/multi-phase-plan.md` instead, which hands back the plan and starts execution only on the operator's explicit go);
+- `go-anything`'s instruction to "take the port through implementation, verification, and delivery" for a whole app;
+- `rust-anything go`, which bridges and ports automatically.
+
+Before approval, executors may only do read-only inventory or measurement allowed by Stage 0.
+
 ## Tooling: rust-anything, go-anything and pstack
 
-- [references/rust_anything.md](references/rust_anything.md) — `rust-anything` CLI mapping per stage (`worth-it`, `profile`, `analyze`, `bridge`, `record`, `diff`, `bench`, `gate`, `app record`, `app front-door`, `app wire`, `obligations --check`, `app lift`). Upstream skill: [`../rust-anything/SKILL.md`](../rust-anything/SKILL.md).
-- [references/go_anything.md](references/go_anything.md) — `go-anything` CLI mapping per stage (`inventory`, `migration.json`, `migration-app.json`, `capture`, `compare`, `gate`, `app *`). Upstream skill: [`../go-anything/SKILL.md`](../go-anything/SKILL.md).
-- pstack (when installed): `how`, `why`, `architect`, `blast-radius` for understanding and planning; `interrogate` and `principle-prove-it-works` for verification. pstack never overrides the plan-validation gate.
+- [references/rust_anything.md](references/rust_anything.md) — `rust-anything` CLI mapping per stage (`worth-it`, `profile`, `analyze`, `bridge`, `record`, `diff`, `bench`, `gate`, `app record`, `app front-door`, `app wire`, `obligations --check`, `app lift`). Upstream skill: [`rust-anything`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/rust-anything/SKILL.md).
+- [references/go_anything.md](references/go_anything.md) — `go-anything` CLI mapping per stage (`inventory`, `migration.json`, `migration-app.json`, `capture`, `compare`, `gate`, `app *`). Upstream skill: [`go-anything`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/go-anything/SKILL.md).
+- [references/paradigm_gap_planning.md](references/paradigm_gap_planning.md) — four-bucket matrix for migrations that are not 1:1.
+- pstack (when installed): `how`, `why`, `architect`, `blast-radius` for understanding and planning; `interrogate`, `benchmark-checklist` and `principle-prove-it-works` for verification. pstack never overrides the plan-validation gate.
 
 ## Bundled Resources
 
@@ -213,3 +264,4 @@ Give the user a short executive summary: verdicts, measured before/after, paybac
 - [references/infographic_template.html](references/infographic_template.html) — HTML report template
 - [references/rust_anything.md](references/rust_anything.md) — rust-anything integration
 - [references/go_anything.md](references/go_anything.md) — go-anything integration
+- [references/paradigm_gap_planning.md](references/paradigm_gap_planning.md) — non-1:1 migrations: four buckets, gap exits, ADRs, required blueprint contents
