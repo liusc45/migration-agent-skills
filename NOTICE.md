@@ -51,3 +51,67 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
 
 - Original skill written for this repository (no upstream).
 - License: Apache License 2.0 (root LICENSE; a copy is included in `skills/paradigm-migration-planner/LICENSE`).
+
+## golang-design-patterns (MIT)
+
+- Upstream: <https://github.com/samber/cc-skills-golang>, path `skills/golang-design-patterns/` (commit `545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf`), copied unchanged
+- Copyright (c) 2026 Samuel Berthe
+- License: MIT ([`licenses/samber-cc-skills-golang-MIT.txt`](licenses/samber-cc-skills-golang-MIT.txt))
+
+## hexagonal-architecture, database-migrations (MIT)
+
+- Upstream: <https://github.com/affaan-m/ECC>, path `skills/hexagonal-architecture/, skills/database-migrations/` (commit `794513ac4b188d2bca645a9e44e258c89c8ba92e`), copied unchanged
+- Copyright (c) 2026 Affaan Mustafa
+- License: MIT ([`licenses/ecc-MIT.txt`](licenses/ecc-MIT.txt))
+
+## c4-architecture (MIT)
+
+- Upstream: <https://github.com/softaworks/agent-toolkit>, path `skills/c4-architecture/` (commit `3027f20f3181758385a1bb8c022d4041dfb4de84`), copied unchanged
+- Copyright (c) 2026 Leonardo Flores
+- License: MIT ([`licenses/softaworks-agent-toolkit-MIT.txt`](licenses/softaworks-agent-toolkit-MIT.txt))
+
+## documentation-and-adrs, deprecation-and-migration, ci-cd-and-automation, api-and-interface-design (MIT)
+
+- Upstream: <https://github.com/addyosmani/agent-skills>, path `skills/<name>/` (commit `6d9652ef3c1d10676d2bd61284e66c86cd3c6b41`), copied unchanged
+- Copyright (c) 2025 Addy Osmani
+- License: MIT ([`licenses/addyosmani-agent-skills-MIT.txt`](licenses/addyosmani-agent-skills-MIT.txt))
+
+## working-with-legacy-code (MIT)
+
+- Upstream: <https://github.com/wondelai/skills>, path `working-with-legacy-code/` (commit `a060189f9381540537d899f44761ed08e5e7fa53`), copied unchanged
+- Copyright (c) 2025 Wondel.ai sp. z o.o.
+- License: MIT ([`licenses/wondelai-skills-MIT.txt`](licenses/wondelai-skills-MIT.txt))
+
+## contract-testing (MIT)
+
+- Upstream: <https://github.com/petrkindlmann/qa-skills>, path `skills/contract-testing/` (commit `5087a3461d49da76b1e794d9b0bfbd23f38dc75b`), copied unchanged
+- Copyright (c) 2026 Petr Kindlmann
+- License: MIT ([`licenses/petrkindlmann-qa-skills-MIT.txt`](licenses/petrkindlmann-qa-skills-MIT.txt))
+
+## security-audit (MIT)
+
+- Upstream: <https://github.com/cloudflare/security-audit-skill>, path `skills/security-audit/` (commit `ff8913ca900023b4b50b7d0db54fb9c321d7d29f`), copied unchanged
+- Copyright (c) 2025-2026 Cloudflare, Inc.
+- License: MIT ([`licenses/cloudflare-security-audit-MIT.txt`](licenses/cloudflare-security-audit-MIT.txt))
+
+## self-improving-agent (MIT)
+
+- Upstream: <https://github.com/zhaono1/agent-playbook>, path `skills/self-improving-agent/` (commit `be7a9d7d17593abd8cf029d51c87dbd5b445351e`), copied unchanged
+- Copyright (c) 2026 Agent Playbook Contributors
+- License: MIT ([`licenses/agent-playbook-MIT.txt`](licenses/agent-playbook-MIT.txt))
+
+## postmortem-writing (MIT)
+
+- Upstream: <https://github.com/wshobson/agents>, path `plugins/incident-response/skills/postmortem-writing/` (commit `ec7a90c03fcb6a453bf79e14de611b23d04c1c53`), copied unchanged
+- Copyright (c) 2024 Seth Hobson
+- License: MIT ([`licenses/wshobson-agents-MIT.txt`](licenses/wshobson-agents-MIT.txt))
+
+## security-threat-model (Apache-2.0)
+
+- Upstream: <https://github.com/openai/skills/tree/main/skills/.curated/security-threat-model> (commit `49f948faa9258a0c61caceaf225e179651397431`), copied unchanged, including its `LICENSE.txt`
+- License: Apache License 2.0 ([`skills/security-threat-model/LICENSE.txt`](skills/security-threat-model/LICENSE.txt), same terms as the root LICENSE)
+
+## rust-go-design-patterns, system-icd-and-rfc, parity-and-shadow-testing, migration-security-review (Apache-2.0)
+
+- Original skills written for this repository (no upstream).
+- License: Apache License 2.0 (root LICENSE; a copy is included in each skill folder).

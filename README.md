@@ -11,7 +11,12 @@ npx skills add liusc45/migration-agent-skills \
   --skill modernize-backend --skill paradigm-migration-planner --skill migrate-to-rust --skill rust-anything \
   --skill go-anything --skill golang-modernize --skill go-modernize --skill go-test-quality --skill go-ci \
   --skill how --skill why --skill architect --skill blast-radius \
-  --skill benchmark-checklist --skill tdd --skill interrogate --skill principle-prove-it-works
+  --skill benchmark-checklist --skill tdd --skill interrogate --skill principle-prove-it-works \
+  --skill system-icd-and-rfc --skill c4-architecture --skill documentation-and-adrs --skill api-and-interface-design \
+  --skill rust-go-design-patterns --skill golang-design-patterns --skill hexagonal-architecture --skill working-with-legacy-code \
+  --skill database-migrations --skill deprecation-and-migration --skill ci-cd-and-automation \
+  --skill parity-and-shadow-testing --skill contract-testing --skill migration-security-review \
+  --skill security-threat-model --skill security-audit
 ```
 
 ### Full pack (includes all 60 pstack skills)
@@ -24,7 +29,9 @@ npx skills add liusc45/migration-agent-skills
 npx skills add liusc45/migration-agent-skills --list
 ```
 
-Each skill folder is self-contained: `modernize-backend` links to other skills by name and by absolute GitHub URL, so installing it alone leaves no broken relative links.
+The minimal profile adds architecture and ICD/RFC, design patterns, legacy-code characterization, data migrations, CI/CD, parity/shadow testing and security review, without the rest of pstack. Learning skills (`self-improving-agent`, `postmortem-writing`) are part of the full pack.
+
+Each skill folder written for this collection is self-contained: `modernize-backend` links to other skills by name and by absolute GitHub URL, so installing it alone leaves no broken relative links.
 
 Optional CLIs used by the skills:
 
@@ -38,9 +45,9 @@ go install github.com/erwin-rs/go-anything/cmd/go-anything@v0.3.0    # Go portin
 | Layer | Skills | Role |
 | :-- | :-- | :-- |
 | 1. Orchestration and decision | `modernize-backend`; `paradigm-migration-planner` for non-1:1 planning on any stack | Measure, challenge, classify the four buckets, decide Rust vs Go vs optimize vs do nothing, write the blueprint, run the Plan Validation Gate, Go/No-Go and cutover. |
-| 2. Design and architecture | `how`, `why`, `architect`, `blast-radius`, ADRs in `DECISIONS.md` | Understand the current system, design the target, assess blast radius. |
-| 3. Executors | `rust-anything`, `migrate-to-rust`, `go-anything`, `golang-modernize`, `go-modernize`, `go-test-quality`, `go-ci` | Run only approved verdicts. `golang-modernize` / `go-modernize` only on Go code already ported and approved. |
-| 4. Verification and closure | `benchmark-checklist`, `tdd`, `interrogate`, `principle-prove-it-works`, Go/No-Go and cutover | Prove parity and performance with real output, decide, cut over. |
+| 2. Design and architecture | `how`, `why`, `architect`, `blast-radius`, `c4-architecture`, `system-icd-and-rfc`, `documentation-and-adrs`, `api-and-interface-design`, `hexagonal-architecture`, `rust-go-design-patterns`, `golang-design-patterns`, `working-with-legacy-code`, ADRs in `DECISIONS.md` | Understand the current system, design the target and its boundaries (C4, ICD, RFC), record ADRs, choose idiomatic target patterns, capture legacy behavior. |
+| 3. Executors | `rust-anything`, `migrate-to-rust`, `go-anything`, `golang-modernize`, `go-modernize`, `go-test-quality`, `go-ci`, `database-migrations`, `deprecation-and-migration`, `ci-cd-and-automation` | Run only approved verdicts. `golang-modernize` / `go-modernize` only on Go code already ported and approved. |
+| 4. Verification and closure | `benchmark-checklist`, `tdd`, `interrogate`, `principle-prove-it-works`, `parity-and-shadow-testing`, `contract-testing`, `migration-security-review`, `security-threat-model`, `security-audit`, `postmortem-writing`, `self-improving-agent`, Go/No-Go and cutover | Prove parity and performance with real output (A/B, golden masters, shadow traffic, contracts), pass the pre-cutover security gate, decide, cut over, record lessons. |
 
 **Precedence:** `modernize-backend` orchestrates. Its Plan Validation Gate (Stage 0 + Challenge + Stage 1 blueprint validated by the user before any code migration) wins over pstack `principle-never-block-on-the-human`, the "Just do it" autonomy of `poteto-mode` (use its `multi-phase-plan` playbook instead), and `go-anything`'s "take the port through implementation" instruction. Planned compatibility states (strangler proxy, `rust-anything` front door, `scaffold` bindings) are approved architecture, not throwaway compatibility.
 
@@ -86,6 +93,44 @@ When source and target differ in paradigm (e.g. Python → Rust, Jenkins → Git
 | [`go-test-quality`](skills/go-test-quality/SKILL.md) | High-quality Go tests: table-driven, helpers, integration, concurrency and benchmarks. Upstream: go-agent-skills (MIT). |
 | [`go-ci`](skills/go-ci/SKILL.md) | Go CI pipelines, security and automation. Upstream: go-agent-skills (MIT). |
 
+### Architecture, design and interfaces
+
+| Skill | What it does |
+| :-- | :-- |
+| [`system-icd-and-rfc`](skills/system-icd-and-rfc/SKILL.md) | Original: Interface Control Document (interfaces, protocols, schemas, error codes, versioning, limits/timeouts, SLAs/SLOs) and architecture RFC (alternatives and why they are rejected, failure modes, cost/latency/data impact) with a mandatory approval gate. Templates in `references/templates.md`. |
+| [`c4-architecture`](skills/c4-architecture/SKILL.md) | C4 model diagrams in Mermaid (context, container, component, deployment). Upstream: [softaworks/agent-toolkit](https://github.com/softaworks/agent-toolkit) (MIT). |
+| [`documentation-and-adrs`](skills/documentation-and-adrs/SKILL.md) | ADRs and documentation that tracks the code. Upstream: [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT). |
+| [`api-and-interface-design`](skills/api-and-interface-design/SKILL.md) | Contract-first API and interface design, versioning, idempotency. Upstream: addyosmani/agent-skills (MIT). |
+| [`hexagonal-architecture`](skills/hexagonal-architecture/SKILL.md) | Ports and Adapters boundaries, dependency inversion, migration playbook. Upstream: [affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT). |
+
+### Design patterns
+
+| Skill | What it does |
+| :-- | :-- |
+| [`rust-go-design-patterns`](skills/rust-go-design-patterns/SKILL.md) | Original: idiomatic patterns for Rust (Typestate, Newtype, traits, trait objects, extension traits, ownership) and Go (Functional Options, composition, worker pools, context), plus an anti-pattern table for migrating from OOP/Python/PHP/Java. Examples in `references/pattern_examples.md`. |
+| [`golang-design-patterns`](skills/golang-design-patterns/SKILL.md) | Idiomatic Go patterns: functional options, graceful shutdown, retries, clean/hexagonal/DDD. Upstream: [samber/cc-skills-golang](https://github.com/samber/cc-skills-golang) (MIT). |
+
+### Legacy code, data and CI/CD
+
+| Skill | What it does |
+| :-- | :-- |
+| [`working-with-legacy-code`](skills/working-with-legacy-code/SKILL.md) | Seams, characterization tests, golden masters and dependency breaking before changing untested code. Upstream: [wondelai/skills](https://github.com/wondelai/skills) (MIT). |
+| [`database-migrations`](skills/database-migrations/SKILL.md) | Zero-downtime schema changes: expand-contract, batched backfills, concurrent indexes, rollback. Upstream: affaan-m/ECC (MIT). |
+| [`deprecation-and-migration`](skills/deprecation-and-migration/SKILL.md) | Incremental migration of consumers, expand/contract, sunsetting. Upstream: addyosmani/agent-skills (MIT). |
+| [`ci-cd-and-automation`](skills/ci-cd-and-automation/SKILL.md) | CI/CD quality gates, deployment strategies and rollback. Upstream: addyosmani/agent-skills (MIT). |
+
+### Parity, security and learning
+
+| Skill | What it does |
+| :-- | :-- |
+| [`parity-and-shadow-testing`](skills/parity-and-shadow-testing/SKILL.md) | Original: golden masters, diff normalization (timestamps, ordering, float tolerances), shadow traffic / dark launches, A/B comparison, numeric exit criteria and automatic rollback. Checklist in `references/parity_checklist.md`. |
+| [`contract-testing`](skills/contract-testing/SKILL.md) | Consumer-driven contract tests (Pact), schema-first checks, can-i-deploy gate. Upstream: [petrkindlmann/qa-skills](https://github.com/petrkindlmann/qa-skills) (MIT). |
+| [`migration-security-review`](skills/migration-security-review/SKILL.md) | Original: migration threat modeling for FFI/PyO3/napi/CGO, strangler proxies, dual authentication, secrets and OIDC in CI/CD, serialization, RBAC, and a mandatory pre-cutover security gate (`references/security_gate.md`). |
+| [`security-threat-model`](skills/security-threat-model/SKILL.md) | Repository-grounded threat modeling: trust boundaries, assets, abuse paths, mitigations. Upstream: [openai/skills](https://github.com/openai/skills/tree/main/skills/.curated/security-threat-model) (Apache-2.0). |
+| [`security-audit`](skills/security-audit/SKILL.md) | Defensive security review of codebases and diffs. Upstream: [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT). |
+| [`postmortem-writing`](skills/postmortem-writing/SKILL.md) | Blameless postmortems with timeline, root cause and action items. Upstream: [wshobson/agents](https://github.com/wshobson/agents) (MIT). |
+| [`self-improving-agent`](skills/self-improving-agent/SKILL.md) | Capture validated lessons and check them with evals before changing durable guidance. Upstream: [zhaono1/agent-playbook](https://github.com/zhaono1/agent-playbook) (MIT). |
+
 ### Architecture & pstack
 
 All 60 pstack skills from [cursor/plugins `pstack/`](https://github.com/cursor/plugins/tree/main/pstack) (MIT, Copyright (c) 2026 Lauren Tan), copied unchanged except one link in `poteto-help` that pointed at the pstack README (now points to GitHub). pstack docs, agents and the Benny automation pack are included under [`docs/`](docs/), [`agents/`](agents/) and [`automations/`](automations/) so relative links keep working.
@@ -117,8 +162,8 @@ All 60 pstack skills from [cursor/plugins `pstack/`](https://github.com/cursor/p
 python3 scripts/validate_skills.py
 ```
 
-The same checks are meant to run in CI on every push to `main` and every pull request: YAML frontmatter of every `SKILL.md`, no broken relative links inside `modernize-backend`, and a basic scan for secrets and personal emails.
+The same checks are meant to run in CI on every push to `main` and every pull request: YAML frontmatter of every `SKILL.md`, no broken relative links inside the skills written for this collection (`modernize-backend`, `paradigm-migration-planner`, `rust-go-design-patterns`, `system-icd-and-rfc`, `parity-and-shadow-testing`, `migration-security-review`), and a basic scan for secrets and personal emails.
 
 ## License
 
-Repository content written for this collection and `modernize-backend` are under the [Apache License 2.0](LICENSE). Third-party skills keep their upstream licenses (MIT, or Apache-2.0 for `migrate-to-rust`); see [NOTICE.md](NOTICE.md) and [`licenses/`](licenses/).
+Repository content written for this collection and `modernize-backend` are under the [Apache License 2.0](LICENSE). Third-party skills keep their upstream licenses (MIT, or Apache-2.0 for `migrate-to-rust` and `security-threat-model`); see [NOTICE.md](NOTICE.md) and [`licenses/`](licenses/).

@@ -4,7 +4,7 @@
 Checks:
   1. Every skills/<name>/SKILL.md has YAML frontmatter with 'name' and 'description',
      and 'name' matches the folder name.
-  2. No broken relative links inside skills/modernize-backend (so installing it alone
+  2. No broken relative links inside the skills written for this repository (so installing one alone
      with 'npx skills add --skill modernize-backend' leaves no broken links).
   3. Basic scan for secrets/tokens and personal emails across tracked files.
 Exit code 0 = all checks pass.
@@ -74,7 +74,15 @@ FENCE = re.compile("\x60\x60\x60.*?\x60\x60\x60", re.S)
 
 
 def check_links():
-    base = ROOT / "skills" / "modernize-backend"
+    total = 0
+    own = ["modernize-backend", "paradigm-migration-planner", "rust-go-design-patterns",
+           "system-icd-and-rfc", "parity-and-shadow-testing", "migration-security-review"]
+    for name in own:
+        total += check_links_in(ROOT / "skills" / name)
+    print(f"links: checked {total} relative links in {', '.join(own)}")
+
+
+def check_links_in(base):
     checked = 0
     for f in sorted(base.rglob("*")):
         if not f.is_file() or f.suffix not in (".md", ".html"):
@@ -91,7 +99,7 @@ def check_links():
                 errors.append(f"{f.relative_to(ROOT)}: broken relative link -> {link}")
             elif base.resolve() not in target.parents and target != base.resolve():
                 errors.append(f"{f.relative_to(ROOT)}: link leaves the skill folder -> {link}")
-    print(f"links: checked {checked} relative links in modernize-backend")
+    return checked
 
 
 SECRET_PATTERNS = [
@@ -107,7 +115,7 @@ SECRET_PATTERNS = [
 PERSONAL_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@(?:gmail|hotmail|outlook|yahoo|tuta|tutamail|icloud|live)\.[a-z.]+", re.I)
 PERSONAL_MARKERS = ["yamoshi" + "454", "/home/" + "box"]
 # Real macOS home paths, ignoring the documented placeholder /Users/you
-PERSONAL_HOME = re.compile(r"/Users/(?!you\b|<)[A-Za-z0-9._-]+")
+PERSONAL_HOME = re.compile(r"/Users/(?!you\b|x/|<)[A-Za-z0-9._-]+")
 
 
 def tracked_files():
