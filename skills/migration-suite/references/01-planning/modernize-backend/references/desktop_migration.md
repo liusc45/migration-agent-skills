@@ -1,6 +1,6 @@
 # Desktop Application Migration Playbook (Electron / Qt / WPF / WinForms / JavaFX / Swing / Tk -> Tauri v2, Wails, or Native Rust GUI)
 
-Use this guide when evaluating or planning a migration of a **desktop application** to **Tauri v2 (Rust)**, **Wails (Go)**, or a **native Rust GUI** (`egui`, `iced`, `Slint`, `GPUI`, `Dioxus Native`), or when deciding to keep the current shell and only extract hot paths. Desktop migrations are non-1:1: the UI toolkit, the WebView engine, the IPC bridge, OS integrations, and the update/signing pipeline all change together.
+Use this guide when evaluating or planning a migration of a **desktop application** to **Tauri v2 (Rust)**, **Wails (Go)**, a **single-codebase Rust UI** (**Dioxus** Desktop / Fullstack, with Web, Mobile, and SSR targets), or a **native Rust GUI** (`egui`, `iced`, `Slint`, `GPUI`, `Dioxus Native`), or when deciding to keep the current shell and only extract hot paths. Desktop migrations are non-1:1: the UI toolkit, the WebView engine, the IPC bridge, OS integrations, and the update/signing pipeline all change together.
 
 ## Step 1: Always Evaluate All Paths (Mandatory Counter-Proposal)
 
@@ -15,6 +15,7 @@ Pick the target from [framework_selector.md](framework_selector.md) (desktop row
 - **Rust `Tauri v2`:** reuses the existing React/Vue/Svelte/vanilla frontend; Rust commands replace the Electron main process; typed IPC, capability-based permissions, small installer, low RAM.
 - **Go `Wails`:** same OS-WebView model with a Go backend and generated JS/TS bindings; choose when the team iterates faster in Go.
 - **Choose Path B if:** there is an existing web frontend, the team is web-first, and WebView differences across OSes are acceptable (or testable) on the supported OS matrix.
+- **Dioxus Desktop / Fullstack** (stable 0.7.0): also a system-WebView shell, but the UI is written in Rust RSX instead of JS/TS. Choose it over Tauri v2 when the UI is being rewritten anyway and the same Rust code should also ship to web and mobile (see the Dioxus deep-dive below).
 
 ### Path C: Native Rust GUI (no WebView)
 - **Tier 1:** `egui` (tools, debuggers, dashboards, 3D tooling), `iced` (general-purpose apps), `Slint` (declarative, polished desktop/embedded; review license).
@@ -40,10 +41,41 @@ Pick the target from [framework_selector.md](framework_selector.md) (desktop row
 | **Tier 1** | **`iced`** | General-purpose cross-platform desktop apps (Elm-inspired retained-mode; proven in COSMIC) | Widget set and platform integrations may need custom work. |
 | **Tier 1** | **`Slint`** | Declarative `.slint` UI; polished desktop & embedded | **License review required:** GPLv3 vs commercial/royalty-free options. |
 | **Tier 2** | **`GPUI`** | Ultra-low-latency editors and complex workspaces (Zed's GPU-accelerated UI) | Younger external ecosystem and API churn. |
-| **Tier 2** | **`Dioxus Native`** | React-like RSX with a native renderer | Still maturing vs Dioxus Desktop (WebView). |
+| **Tier 2** | **`Dioxus Native`** | React-like RSX painted on the GPU by Blitz (WGPU), no WebView | New in Dioxus 0.7; Dioxus describes Blitz as very young / work in progress with incomplete CSS support. Verify parity against Dioxus Desktop (WebView) before production. |
 | **Experimental** | **`Freya`, `Floem`, `Vizia`, `Zgui`** | Prototypes only | Avoid for critical production migrations (high ecosystem/maintenance risk). |
 
 **Adoption signals:** stable release cadence, maintained platform backends (Windows, macOS, Linux Wayland + X11), accessibility support, text/IME/BiDi quality, packaging examples, and a license compatible with distribution. Always **verify current crate maturity, API stability, and licensing** (crates.io downloads, changelog, license file) before locking a target; tiers shift over time.
+
+## Dioxus Deep-Dive: Single-Codebase Rust (Desktop, Web, Mobile & Fullstack)
+
+Facts below were checked against [dioxuslabs.com](https://dioxuslabs.com/) (stable docs **Dioxus 0.7.0**, the 0.7 release notes, and the Sep 10, 2026 announcement that the Dioxus team joined Cognition while continuing to build Dioxus, Blitz, Taffy, and Subsecond). Re-check the version and Native/Blitz status before locking a target.
+
+### When Dioxus beats Tauri v2
+- The team wants **100% Rust**: no JS/TS build pipeline and no dual-language IPC glue between a Rust backend and a JS frontend.
+- The product must ship from **one codebase** to **Web (WASM / SSR)**, **Desktop**, and **Mobile (iOS/Android)**, sharing types and **fullstack server functions** (Axum endpoints callable directly from the client).
+- The source is a legacy server-rendered or monolith app (e.g. server templates, PHP, Rails views) where the frontend is rewritten anyway, so Rust RSX is not extra UI-rewrite cost.
+
+### When Tauri v2 (or Wails) beats Dioxus
+- There is already a **large, battle-tested JS/TS frontend** (React/Vue/Svelte) whose components, npm libraries, and UI tests should be kept.
+- You want an **incremental strangler** migration (swap the Electron main process for Tauri commands first) without rewriting the UI layer.
+- The team iterates faster in Go: **Wails** gives the same WebView model with a Go backend.
+
+### Renderer choice inside Dioxus
+- **WebView renderer (Dioxus Desktop, and the default mobile renderer):** built on `wry`; Dioxus states desktop bundles are typically under 5 MB and mobile gets a robust WebView with CSS animations and transparency. It keeps full HTML/CSS/DOM behavior of the OS WebView, so it is the lowest-risk choice for business apps — but it inherits WebView engine drift across OSes (WebView2 / WKWebView / WebKitGTK), and browser-only APIs such as WebGL/Canvas are not as easy as on the web.
+- **Dioxus Native (Blitz):** introduced in Dioxus 0.7 as a WGPU-based HTML/CSS renderer without a WebView; mobile can also render "experimentally with WGPU". Dioxus says Blitz is "still very young", "still considered a work in progress", and does not yet support every CSS feature. Verify CSS/widget parity, accessibility, text/IME quality, and ecosystem maturity on the target OS matrix before locking it for production. The 0.7 desktop guide still describes desktop apps as WebView-rendered.
+
+### Key migration mechanics
+- **RSX + Signals:** components are Rust functions returning `Element`, declared with the `rsx!` macro (JSX-like); state uses hooks and signals (`use_signal`), with context, stores, suspense, and resources for async data.
+- **Fullstack server functions:** `#[server]` (or `#[get]`/`#[post]`/...) async functions become Axum-compatible HTTP endpoints and are called from the client like normal functions, removing manual IPC/REST boilerplate. Fullstack is built on Axum; customize the router with `dioxus::serve` and `dioxus::server::router`. On desktop/mobile, SSR does not apply and the app must set the backend with `set_server_url`.
+- **`dx` CLI, assets & hot-patching:** `dx new`, `dx serve`, and `dx bundle` handle dev and packaging; assets use the `asset!()` macro (manganis) or `Dioxus.toml` bundle resources. Hot-reload covers RSX and assets; **Subsecond Rust hot-patching is experimental** in 0.7 (`dx serve --hotpatch`), only tracks the tip crate, and does not observe changes in workspace dependencies.
+- **Platform packaging:** `dx bundle` for web, macOS, Windows, and Linux; configurable iOS/Android builds from `Dioxus.toml` (Android needs the SDK/NDK, iOS needs Xcode). Web WASM builds cannot use crates that need native system calls. Dioxus lists native platform APIs (camera, geolocation, file system, push notifications) as a 0.8 roadmap item, so plan escape hatches (`web-sys`, `jni`, `objc2`) and classify each OS integration as a gap.
+
+### Mandatory counter-proposals & risks
+- **Counter-proposal:** Tauri v2 (keep JS/TS UI), Wails (Go backend), Electron + `napi-rs`, or a Tier 1 native GUI (`iced` / `Slint` / `egui`) when WebView drift is unacceptable and HTML/CSS is not required.
+- **Compile times & hiring:** Rust frontend iteration depends on compile/link times (hot-patching helps but is experimental), and the pool of Rust UI developers is smaller than the JS/TS pool.
+- **npm ecosystem gaps:** charts, rich-text editors, PDF viewers, and similar JS libraries may need JS interop inside the WebView or a Rust crate; inventory them as gaps. Dioxus 0.7 ships first-party Radix-style primitives (28 unstyled accessible components).
+- **WebView OS drift:** in WebView mode, test CSS, media, storage, and custom protocols per OS, exactly as for Tauri/Wails.
+- **Maintenance signal:** the team joined Cognition in Sep 2026 and says it will keep building Dioxus with a focus on Blitz and Dioxus Native; note this in the risk section without treating it as either a guarantee or a blocker.
 
 ## Step 4: Desktop-Specific Baseline Metrics (Stage 0)
 
