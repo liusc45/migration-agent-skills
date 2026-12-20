@@ -166,6 +166,14 @@ Start the `rewrite` bucket only for work that was actually approved **and valida
 
 Re-benchmark after each meaningful change (`optimized_legacy`, `safe_rust`, `soa_simd`, `pgo_lto`, or a named component stage) with the same RSS / RPS / percentile fields.
 
+### Migration governance (parity loops)
+
+Apply these on any port, and always on PHP / Laravel / CodeIgniter -> Rust:
+
+- **Build the parity judge first.** Before translating modules, set up a harness that drives both old and new code **only through the public surface** (HTTP, CLI, files, IPC, queue payloads) and never imports legacy internals. Confirm it passes on the original and fails on deliberately broken code; it is the exit condition for every phase.
+- **Freeze the translation rulebook during execution.** Once the user approves the blueprint and its mapping rules (four-bucket matrix, ADRs, contract decisions), treat those rules as read-only while units are ported. A rule change pauses the loop, is recorded as an ADR (or blueprint revision), and is approved by the user before porting resumes; if the same failure keeps recurring, fix the rule instead of patching instances.
+- **Review independently before cutover.** The agent or context that wrote a port does not sign it off. Run a separate adversarial review [`interrogate`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/interrogate/SKILL.md), parity and shadow checks [`parity-and-shadow-testing`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/parity-and-shadow-testing/SKILL.md) and the security gate [`security-audit`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/security-audit/SKILL.md) before Go/No-Go and cutover.
+
 ### Verification crucible (`test_heal`, max 5)
 
 Write unit, integration, doc, and `proptest` tests (money, taxes, and rounding must use exact decimals — never IEEE `f64` as the source of truth). Run the relevant test suite and, for Rust, `cargo clippy --all-targets`. Log every iteration with `log-test-run`. Target 0 failures, 0 clippy warnings, `>= 95%` branch coverage (required for pure domain logic; FFI glue may be exempted when justified), or document the gap.
@@ -258,6 +266,7 @@ Before approval, executors may only do read-only inventory or measurement allowe
 - [references/challenge.md](references/challenge.md) — Challenge and go/no-go protocol
 - [references/framework_selector.md](references/framework_selector.md) — concrete target framework selector and mandatory counter-proposal template (SaaS, high-throughput API/proxy, hot-path FFI vs sidecar, CLIs, data/workers, desktop apps with WebView or native Rust GUI).
 - [references/laravel_migration.md](references/laravel_migration.md) — complete Laravel (PHP) <-> Go / Rust migration playbook (optimize in place with Octane/FrankenPHP, strangler-fig, full rewrite, and non-1:1 concept mapping).
+- [references/php_to_rust_migration.md](references/php_to_rust_migration.md) — PHP -> Rust playbook for plain PHP / PHP-FPM, Symfony, Laravel, CodeIgniter 3/4 and legacy PHP: strangler-fig phases with a public-surface parity judge, paradigm traps for the four-bucket plan, Laravel and CodeIgniter target mappings.
 - [references/desktop_migration.md](references/desktop_migration.md) — plan-first desktop app migration playbook (Electron -> Tauri v2 / Wails / Electron + `napi-rs`; Qt / WPF / WinForms / JavaFX / Swing / Tk -> native Rust GUI), native GUI maturity tiers, desktop baseline metrics, WebView/IPC/OS/distribution gaps, security gate, and incremental shell swap.
 - [references/decision_matrix.md](references/decision_matrix.md) — scoring and verdicts
 - [references/stacks.md](references/stacks.md) — bottlenecks, cheap fixes, and targets per source stack

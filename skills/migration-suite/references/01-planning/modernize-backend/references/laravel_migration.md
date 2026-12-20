@@ -1,5 +1,7 @@
 # Laravel (PHP) <-> Go / Rust Migration Playbook
 
+> **PHP / Laravel -> Rust deep dive:** for the incremental strangler-fig phases (baseline judge, compute, jobs, read endpoints, writes, cutover), PHP -> Rust paradigm traps (request lifecycle, type juggling, empty array vs object, dates, sessions), Laravel-for-Rust gotchas, and CodeIgniter 3/4 -> Rust, see [php_to_rust_migration.md](php_to_rust_migration.md).
+
 Use this guide when evaluating or planning a migration from **Laravel (PHP)** to **Go** or **Rust** (or the reverse: moving an over-engineered Go/Rust CRUD service back to Laravel when product velocity matters more than raw throughput).
 
 ## Step 1: Always Evaluate All Three Paths (Mandatory Counter-Proposal)

@@ -9,6 +9,13 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
 - Changes in this repository: integration of `rust-anything`, `go-anything`, `migrate-to-rust` and pstack; an explicit plan-validation gate and orchestrator/precedence rules; four-layer architecture; non-1:1 migration planning; and the new references `references/rust_anything.md`, `references/go_anything.md` and `references/paradigm_gap_planning.md`. See [`skills/modernize-backend/NOTICE`](skills/modernize-backend/NOTICE).
 - License: Apache-2.0 ([`skills/modernize-backend/LICENSE`](skills/modernize-backend/LICENSE)).
 
+## PHP -> Rust playbook: adapted concepts (no copied files)
+
+- `skills/modernize-backend/references/php_to_rust_migration.md` adapts ideas, rewritten in original wording, from:
+  - <https://github.com/AsyrafHussin/agent-skills>, skill `laravel-php-to-rust` (MIT, Copyright (c) 2026 Asyraf Hussin): Laravel PHP -> Laravel for Rust concept mappings, missing-feature gaps, and beta-API caution. No files were copied.
+  - <https://github.com/erikwang2013/coding-to-rust>, skill `php-to-rust` (no license published): general ideas only (request-scoped vs long-lived runtime, incremental migration order). No text was copied.
+  - <https://github.com/anthropics/code-migration-kit-with-claude-code> (Apache License 2.0, Copyright 2026 Anthropic, PBC): high-level process ideas only (public-surface parity judge, frozen rulebook during loops, separate adversarial reviewers), summarized in `skills/modernize-backend/SKILL.md`. No text was copied.
+
 ## rust-anything (MIT)
 
 - Upstream: <https://github.com/erkamyaman/rust-anything>, path `skills/rust-anything/`
