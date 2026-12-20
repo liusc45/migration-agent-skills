@@ -4,7 +4,7 @@ Measure baselines, challenge the premise, select concrete target frameworks with
 
 | Playbook | When to open |
 | --- | --- |
-| [modernize-backend](modernize-backend/PLAYBOOK.md) | Backend modernization baseline, Challenge stage, Framework Selector + Counter-Proposal, Laravel <-> Go/Rust playbook, cost model, go/no-go gate. |
+| [modernize-backend](modernize-backend/PLAYBOOK.md) | Backend modernization baseline, Challenge stage, Framework Selector + Counter-Proposal, Laravel <-> Go/Rust playbook, desktop app migration playbook (Tauri v2, Wails, native Rust GUI), cost model, go/no-go gate. |
 | [paradigm-migration-planner](paradigm-migration-planner/PLAYBOOK.md) | Any non-1:1 migration (languages, frameworks, platforms, data stores): 4-bucket classification, gap exits, ADRs, plan-validation gate. |
 | [how](how/PLAYBOOK.md) | Trace how an existing legacy system actually works end-to-end before planning changes. |
 | [why](why/PLAYBOOK.md) | Understand historical design reasons behind legacy code before removing or redesigning it. |

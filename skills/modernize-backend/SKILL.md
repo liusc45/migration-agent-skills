@@ -256,8 +256,9 @@ Before approval, executors may only do read-only inventory or measurement allowe
 
 - [`scripts/telemetry.py`](scripts/telemetry.py) — telemetry CLI (extended from Google's script), including `cost-estimate`
 - [references/challenge.md](references/challenge.md) — Challenge and go/no-go protocol
-- [references/framework_selector.md](references/framework_selector.md) — concrete target framework selector and mandatory counter-proposal template (SaaS, high-throughput API/proxy, hot-path FFI vs sidecar, CLIs, data/workers).
+- [references/framework_selector.md](references/framework_selector.md) — concrete target framework selector and mandatory counter-proposal template (SaaS, high-throughput API/proxy, hot-path FFI vs sidecar, CLIs, data/workers, desktop apps with WebView or native Rust GUI).
 - [references/laravel_migration.md](references/laravel_migration.md) — complete Laravel (PHP) <-> Go / Rust migration playbook (optimize in place with Octane/FrankenPHP, strangler-fig, full rewrite, and non-1:1 concept mapping).
+- [references/desktop_migration.md](references/desktop_migration.md) — plan-first desktop app migration playbook (Electron -> Tauri v2 / Wails / Electron + `napi-rs`; Qt / WPF / WinForms / JavaFX / Swing / Tk -> native Rust GUI), native GUI maturity tiers, desktop baseline metrics, WebView/IPC/OS/distribution gaps, security gate, and incremental shell swap.
 - [references/decision_matrix.md](references/decision_matrix.md) — scoring and verdicts
 - [references/stacks.md](references/stacks.md) — bottlenecks, cheap fixes, and targets per source stack
 - [references/web_backend.md](references/web_backend.md) — ORM, auth, jobs, admin, files, email, deploy, rollback
