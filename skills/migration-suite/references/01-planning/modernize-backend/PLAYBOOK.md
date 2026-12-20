@@ -87,6 +87,8 @@ rust-anything --version   # expected 6.x
 go-anything version       # expected 0.3.0
 ```
 
+**Headless `agy` runs.** When invoking `agy` headless with `command(*)` permissions, tell it explicitly in the prompt to read and write files through shell commands (`cat`, `sed -n`, `nl -ba`, heredocs), or grant `read_file`; otherwise a denied `read_file` can make it exit `0` with empty stdout and no error. Treat an empty-stdout exit-0 run as a failure and rerun it.
+
 If a CLI is missing, tell the user and propose the pinned install (`npm install -g rust-anything` or `cargo install rust-anything`; `go install github.com/erwin-rs/go-anything/cmd/go-anything@v0.3.0`). Do not install software without the user's OK. If the user declines or the install fails, continue with the manual equivalents: profilers and the test suite for measurement, the project's own test suite plus a replay script of recorded inputs/outputs for parity, and say in the plan which checks are manual.
 
 After the confirmation gate, measure the **current** system on representative load (production-like payloads, concurrency, and cache behavior — not a hello-world endpoint):
@@ -110,7 +112,7 @@ If a cheap instrumentation pass is available (slow-query log, `EXPLAIN`, N+1 det
 
 ### Evidence-Based Architecture Diagnosis (Mandatory Before Challenge)
 
-Never label an architecture by guess or propose an architectural rewrite by fashion. Complete every row from Etapa 0 evidence before Stage Challenge. Before citing any `[file:line]`, verify the exact 1-indexed line with `nl -ba <file>` (or a line-numbered reader); never count lines visually or guess offsets. Before closing any stage — and especially after any reviewer edits `src/*` — re-verify every `[file:line]` citation programmatically: the line is in range, non-empty, and not a `//`, `#` or `/*` comment line instead of the actual code. The *Transaction & table boundaries* and *Coupling hotspots* rows cite the coupling metrics tables.
+Never label an architecture by guess or propose an architectural rewrite by fashion. Complete every row from Etapa 0 evidence before Stage Challenge. Before citing any `[file:line]`, verify the exact 1-indexed line with `nl -ba <file>` (or a line-numbered reader); never count lines visually or guess offsets. Before closing any stage — and especially after any reviewer edits `src/*` — re-verify every `[file:line]` citation programmatically: the line is in range, non-empty, and not a `//`, `#` or `/*` comment line instead of the actual code. For an `a-b` range, check only that start `a` and end `b` are in range, non-empty and not comment-only (blank lines inside the range are allowed); exempt audit findings that explicitly quote a blank-line defect. The *Transaction & table boundaries* and *Coupling hotspots* rows cite the coupling metrics tables.
 
 | Dimension | Observed Pattern | Exact `[file:line]` Citations (`>= 2`) | Causes Measured Bottleneck? (`Yes`/`No` + metric link) |
 | --- | --- | --- | --- |

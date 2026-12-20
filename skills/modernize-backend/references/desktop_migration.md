@@ -95,6 +95,10 @@ Reference: [v2.tauri.app](https://v2.tauri.app/) (`tauri` 2.x). **Verify current
 ### Official plugin ecosystem
 Desktop/system plugins include updater, dialog, file system, shell, process, opener, clipboard, notification, global shortcut, single instance, autostart, deep linking, tray/positioner, window state, store, SQL (via `sqlx`), stronghold, HTTP client, logging, and OS info. Mobile-oriented plugins include barcode scanner, biometric, geolocation, haptics, and NFC. Each plugin has its own permissions that must be granted in capabilities. Community plugins are listed on the same page and in Awesome Tauri; audit each one as a supply-chain dependency.
 
+### Frontend toolchain: Vite+ (`vp`) with Bun
+- Build the Tauri v2 (or Wails) web frontend with **Vite+ (`vp`) and Bun (>= 1.5)** instead of plain Vite + npm: `bun install`, `vp dev`, `vp check` (format, lint, types) and `vp build`. Existing Vite projects can move with `vp migrate`. Commit `bun.lock`.
+- In `src-tauri/tauri.conf.json`, point `build.beforeDevCommand` to `bun run dev` (or `vp dev`), `build.beforeBuildCommand` to `bun run build` (or `vp build`), `build.devUrl` to the Vite+ dev server and `build.frontendDist` to the `dist` output.
+
 ### Electron -> Tauri v2 migration gotchas
 - **No Node.js in the frontend:** renderer code that uses `fs`, `path`, `child_process`, native addons, or other Node APIs must move to Rust commands or official plugins.
 - **IPC rewrite:** `ipcMain`/`ipcRenderer`/`contextBridge` become commands, channels, and events with a typed contract; generate TS types from Rust where possible.
@@ -103,6 +107,7 @@ Desktop/system plugins include updater, dialog, file system, shell, process, ope
 - **Linux baseline:** WebKitGTK versions differ across distributions; record the minimum supported distro in the OS matrix.
 - **Tray, global shortcuts, deep links, file associations:** each is a plugin/capability and can behave differently on Wayland vs X11.
 - **Production CSP:** never ship `"app": { "security": { "csp": null } }` in production; define a restrictive Content Security Policy covering scripts, styles, connect-src, and custom protocols.
+- **Tauri v2 least privilege:** capabilities default to `core:default` plus only the specific commands each window needs; no wildcard `shell`, `fs` or `http` permissions. CSP requires `script-src 'self'` with no `'unsafe-inline'`.
 - **Locks across `.await`:** never hold a `std::sync::Mutex` guard across an `.await` inside an `async fn` command; use `tokio::sync::Mutex` only when a lock must span async work, or drop synchronous guards before awaiting.
 
 ### Tauri v1 -> v2 upgrade notes
@@ -212,6 +217,8 @@ Before cutover, audit the desktop app with the Layer 04 `security-audit` compani
 - `references/04-verification-and-security/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md` — IPC commands, deep links / protocol handlers, WebView bridges, updaters, privileged helpers, and local daemons.
 - `references/04-verification-and-security/security-audit/CLIENT-SIDE.md` — browser-side behavior inside WebView apps (DOM sinks, `postMessage`, origins, storage).
 - `references/04-verification-and-security/security-audit/SUPPLY-CHAIN-AND-RELEASE.md` — update authenticity and release pipeline.
+
+Desktop access checks: a fresh install with an empty local database has a working Day-0 path to create and log in the first administrator; every write command enforces the caller's role (never discard the session/actor); role downgrade or deactivation revokes open sessions; login attempts are rate-limited.
 
 ## Step 7: Strangler-Fig / Incremental Desktop Migration
 

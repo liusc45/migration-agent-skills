@@ -36,6 +36,7 @@ Before applying any migration:
 - [ ] Data backfill is a separate migration from schema change
 - [ ] Tested against a copy of production data
 - [ ] Rollback plan documented
+- [ ] Tested as an upgrade of the real legacy schema (not only a fresh database) seeded with dirty data: case-colliding duplicate active keys, legacy sentinels, oversized strings; no mid-DDL crash and no half-applied schema
 
 ## PostgreSQL Patterns
 

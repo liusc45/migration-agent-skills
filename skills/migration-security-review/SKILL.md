@@ -60,6 +60,14 @@ For each migrated unit, confirm the new code keeps:
 
 Lost checks are findings even if tests pass, because tests rarely cover abuse cases.
 
+**Day-0 bootstrap, RBAC, sessions and time zones** (verify on the migrated system, desktop or web):
+
+- **Day-0 fresh install:** on a clean/empty database there is a working, reachable path to create and log in the first privileged user (setup wizard, bootstrap command or documented seed). Dead or unreachable bootstrap code that leaves a new install locked out is a High finding.
+- **RBAC on every write:** every write command, endpoint or IPC handler checks the caller's role; discarding the actor (for example `let _ = session`/`let _ = actor`) or checking only in the UI is a finding. Test each write with an unauthorized role.
+- **Session revocation:** downgrading a role, deactivating or deleting a user immediately invalidates that user's active sessions/tokens; an old session must not keep the previous privileges.
+- **Login rate limiting:** login attempts are bounded (per account and per source, with backoff or lockout) and the limit is tested.
+- **Time zones:** legacy local timestamps are converted to UTC exactly once, with an explicit business time zone for reports and day boundaries (for example daily sales); compare report totals across the zone offset.
+
 **Rust/Axum target traps** (when the target is Rust/Axum; checklist in [references/security_gate.md](references/security_gate.md)):
 
 - **`Host` / `Location` header injection:** `http::uri::Authority` accepts `userinfo@host` (e.g. `attacker@evil.com`). Reject userinfo or a malformed `Host` with `400` before any side effects, or build absolute URLs (e.g. `Location`) from an explicit `PUBLIC_BASE_URL`.

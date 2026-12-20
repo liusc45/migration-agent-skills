@@ -6,6 +6,7 @@
 - [ ] Golden masters captured from the old system and versioned.
 - [ ] Nondeterministic inputs pinned or recorded (clock, seeds, external services).
 - [ ] Approved behavior changes collected from the plan / ADRs.
+- [ ] Schema migrations run on a fresh DB **and** as an upgrade of the real legacy schema seeded with dirty data (case-colliding duplicates, sentinels, oversized strings); no mid-DDL crash or half-applied schema.
 
 ## Normalization rules
 | Field / output | Rule | Reason | Approved by |

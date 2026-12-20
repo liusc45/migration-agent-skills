@@ -56,6 +56,17 @@ equivalent — **never** IEEE `f64` as the source of truth for money).
       settlement must match the current system to the cent.
 - [ ] A mismatch on a close report is a rollback condition.
 
+## Day-0 install, access and time zones
+
+- [ ] A fresh install with an empty database can create and log in the first
+      administrator (working Day-0 bootstrap).
+- [ ] Every write (sales, voids, price/stock edits, suppliers, users) checks the
+      cashier/admin role in the backend, not only by hiding buttons.
+- [ ] Demoting or deactivating a user ends that user's open sessions.
+- [ ] Login attempts are rate-limited.
+- [ ] Daily/close reports use the store's business time zone; legacy local
+      timestamps are converted to UTC once.
+
 ## Multi-terminal sessions
 
 - [ ] Cashier login is per terminal; shifts and mid-shift cashier changes

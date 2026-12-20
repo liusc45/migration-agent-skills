@@ -71,6 +71,14 @@ Check relationships before masking IDs and ordering. Preserve authorization deci
 - Fix the new system for real bugs; rerun the full set, not only the failing case.
 - Log every stage, including each comparison, in a JSONL stage log: one JSON object per line with exactly `stage`, `file`, `line`, `error_type`, `status`, `detail` (`null` for inapplicable `file`/`line`, `error_type: "none"` on passes, `status` one of `pass|fail|fixed|blocked|skipped|manual`), ending with a summary line. Use `error_type` values `parity_mismatch`, `nondeterminism`, `environment`, `approved_difference`, `uncovered_edge_case`. Before plan approval print it as a fenced `jsonl` block in chat; afterwards append to `migration_log.jsonl`.
 
+### Legacy-DB upgrade & dirty-data gate (mandatory when a database schema changes)
+
+A migration run that passes on a fresh database proves nothing about an existing one. Before accepting any schema migration:
+
+- Run it twice: (a) on a **fresh/empty database**, and (b) as an **upgrade of the real legacy schema** (for example Hibernate/JPA `ddl-auto`, ORM-generated or hand-written legacy DDL, including its collations, column types and existing constraints), seeded with **dirty data**: duplicate or case-colliding active keys (`Admin` vs `admin` under a case-insensitive collation), legacy sentinel values (`0`, `-1`, empty strings, `NULL`, zero dates), oversized strings and soft-deleted rows.
+- Verify expand-contract steps neither crash mid-DDL nor leave a **half-applied schema**: check the migration ledger, re-run the migration (idempotent or cleanly refused), and diff the resulting schema against the fresh-install schema.
+- When dirty data blocks a new constraint (for example a unique index), the migration must detect and report the conflicting rows (or deduplicate by an approved rule) before the DDL, never fail halfway. Record both runs with command output in the JSONL log; a missing legacy-upgrade run is a failed gate.
+
 ### Step 5: Shadow traffic / dark launch
 
 Use only when authorized and isolated. Otherwise replay synthetic fixtures and record the coverage gap. A passing aggregate rate never excuses unexplained mismatches.

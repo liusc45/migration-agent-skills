@@ -15,6 +15,7 @@ Keep existing UI behavior unless the change is explicitly approved. Verify the s
   2. Register it in `tauri::generate_handler![...]` inside `src-tauri/src/lib.rs` (using `lib.rs` keeps desktop + mobile entrypoints unified).
   3. Grant the minimum required permissions in `src-tauri/capabilities/*.json` and call it from the frontend via `invoke("cmd_name", { ... })` (or typed bindings via `tauri-specta`).
 - **State & async:** Manage shared state with `app.manage(AppState::new())` and `State<'_, AppState>`. Use `async fn` commands for I/O so the main UI thread never freezes.
+- **Frontend toolchain:** build the web UI with **Vite+ (`vp`) and Bun (>= 1.5)**: `bun install`, `vp dev`, `vp check`, `vp build`; set `beforeDevCommand`/`beforeBuildCommand` in `tauri.conf.json` accordingly. Capabilities stay least-privilege (`core:default` plus needed commands, no wildcard `shell`/`fs`/`http`), and CSP uses `script-src 'self'` without `'unsafe-inline'`.
 - **Testing:** Test domain modules with standard `cargo test`; test IPC/window integration with `tauri::test::mock_builder()` (requires `tauri = { version = "2", features = ["test"] }` in `[dev-dependencies]`).
 
 ### Real pitfalls & anti-patterns

@@ -7,7 +7,7 @@ Map the system before deciding anything. The output is one **Cartografía packag
 ## Evidence rules
 
 1. **Trace code, never folder names.** A directory or namespace is only a hypothesis for a candidate boundary. Confirm or refute it with traced edges.
-2. One `[file:line]` per edge. At least two distinct `[file:line]` per boundary claim (Rule 1). Before citing any `[file:line]`, verify the exact 1-indexed line with `nl -ba <file>` (or a line-numbered reader); never count lines visually or guess offsets. Before closing any stage — and especially after any reviewer edits `src/*` — re-verify every `[file:line]` citation programmatically: the line is in range, non-empty, and not a `//`, `#` or `/*` comment line instead of the actual code.
+2. One `[file:line]` per edge. At least two distinct `[file:line]` per boundary claim (Rule 1). Before citing any `[file:line]`, verify the exact 1-indexed line with `nl -ba <file>` (or a line-numbered reader); never count lines visually or guess offsets. Before closing any stage — and especially after any reviewer edits `src/*` — re-verify every `[file:line]` citation programmatically: the line is in range, non-empty, and not a `//`, `#` or `/*` comment line instead of the actual code. For an `a-b` range, check only that start `a` and end `b` are in range, non-empty and not comment-only (blank lines inside the range are allowed); exempt audit findings that explicitly quote a blank-line defect.
 3. **Dynamic wiring counts.** Follow DI containers, autoload, string-based loaders (`$this->load->model('x')`, facades, `@Autowired`, service locators), event listeners, reflection and routes to their targets. Mark what cannot be resolved statically as `dynamic — lower bound`.
 4. **Look where grep stops:** JSON payloads, DB columns read by another module, wire formats, queues, cron entries, feature flags, other languages reading the same tables.
 5. Before proposing to cut or remove a surprising coupling, read the commits or PRs that introduced it. Cite what the authors wrote and label your own inference.
@@ -23,6 +23,8 @@ Read manifests and lockfiles (`composer.json`/`composer.lock`, `package.json` + 
 | *(one row per deployable or workspace root)* | | | | | | | `exact` / `range` / `unknown — inspect X` | stack playbook |
 
 Routing: Spring Boot → `spring-boot-to-rust`. CodeIgniter → `codeigniter-to-rust` (CI3 or CI4, never mixed). Laravel → `laravel_migration.md`. Plain PHP / Symfony → `php_to_rust_migration.md`. Electron / Qt / WPF / JavaFX / Tk → `desktop_migration.md`. Anything else → common diagnosis plus `paradigm-migration-planner`. Stack playbooks' own "Step 0" sections add version-specific rows to this same table; they never produce a second one. Conflicting markers (for example a partial CI3 → CI4 upgrade) are logged `blocked` and reported, not guessed.
+
+**OpenAPI / Swagger input contract.** If the repo ships an OpenAPI/Swagger spec (`openapi.{yaml,json}`, `swagger.*`, generated docs), record it in the detection table as an input contract, but never trust it alone: cross-check every spec path/method, parameter, request/response field and security scheme against the real route registrations, handlers, serializers/DTOs and auth middleware. Report **spec-vs-code drift** in both directions (routes, fields or behaviors in code but undocumented; documented items missing or different in code) with `[file:line]` on both sides in the `00-cartografia` JSONL. Only the reconciled contract may drive later A/B parity or contract tests.
 
 ## Step 2 — Traced edge list (single source for G1)
 
@@ -45,6 +47,8 @@ Per candidate boundary:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 Counts are distinct static call sites or symbols. Any cell may be `unknown — measure X`.
+
+**Deterministic counting method (same in every pass).** Assign each file to exactly one unit, list the files of unit A and the exported symbols (types, functions, modules, tables) of unit B, strip comments and exclude test files/directories (`test/`, `tests/`, `*_test.*`, `*.spec.*`). Count **distinct referencing lines** in A that name a B symbol through an import/`use`/`require`/include, a qualified call, DI wiring or a table access; each line counts once per boundary and direction. Record the command with the counts (for example `rg -n -w -e '<B symbols>' <A files> --glob '!*test*'` piped through the comment filter) so Pass 1 and Pass 2 must reproduce identical, auditable numbers; explain any difference before the plan gate.
 
 Seam class:
 

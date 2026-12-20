@@ -46,6 +46,13 @@ Complete this checklist before switching production traffic to the migrated syst
 - [ ] Default is deny where the old system denied.
 - [ ] Service accounts have least privilege; no shared broad accounts introduced.
 
+### Day-0 bootstrap, sessions and time zones
+- [ ] Clean/empty database: the first privileged user can be created and can log in through a working Day-0 bootstrap path (not dead code).
+- [ ] Every write command/endpoint/IPC handler enforces RBAC server-side; no discarded actor (`let _ = ...`); tested with an unauthorized role.
+- [ ] Role downgrade, deactivation or deletion revokes active sessions/tokens immediately.
+- [ ] Login attempts are rate-limited (bounded per account/source).
+- [ ] Legacy local timestamps converted to UTC exactly once; reports and day boundaries use an explicit business time zone.
+
 ### Shadow and transition
 - [ ] Shadow path cannot write to production data or call external side effects.
 - [ ] Shared database writers enforce the same validation rules.
