@@ -138,7 +138,7 @@ For day-2 Rust work, start in Layer 06 with the established stack. Follow the [b
 
 ## Standalone installation
 
-Choose the suite or individual skills to avoid duplicate triggers. The [full source catalog](skills/) includes additional standalone tools outside the 24-playbook bundle.
+Choose the suite or an individual playbook to avoid duplicate triggers. The [source catalog](skills/) contains only `migration-suite` and its 24 bundled playbooks.
 
 ```bash
 npx skills add liusc45/migration-agent-skills --list
