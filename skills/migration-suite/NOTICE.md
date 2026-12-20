@@ -17,6 +17,7 @@ To allow `npx skills add --skill migration-suite` to install a single skill with
 | --- | --- | --- | --- |
 | `01-planning` | `modernize-backend` | [Apache-2.0](LICENSE) | Derivative of google/skills migrate-to-rust (Apache-2.0) |
 | `01-planning` | `codeigniter-to-rust` | [MIT](LICENSE) | Original to this repository (CI3/CI4 structure informed by yasserstudio/codeigniter-skills, MIT; no files copied) |
+| `01-planning` | `spring-boot-to-rust` | [MIT](LICENSE) | Original to this repository (concepts adapted from ressKim-io/ress-claude-agents rust-from-spring MIT, rewrite-rs/skills port-from-java BSD-3-Clause, full-stack-skills/rust-skills rust-java-migration Apache-2.0, FaridMahmudlu/port-to-rust MIT; no files copied) |
 | `01-planning` | `paradigm-migration-planner` | [Apache-2.0](LICENSE) | Original to this repository |
 | `01-planning` | `how` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
 | `01-planning` | `why` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |

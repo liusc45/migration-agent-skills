@@ -20,6 +20,15 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
 
 - `skills/codeigniter-to-rust/` is original documentation written for this repository. Its CI3/CI4 structure (strict version separation, version markers, topic coverage such as HMVC, hooks, filters, entities, Shield and Spark commands) was informed by <https://github.com/yasserstudio/codeigniter-skills> (MIT, Copyright (c) 2026 yasserstudio). No files or text from that project were copied.
 
+## spring-boot-to-rust (MIT frontmatter; repository content under Apache-2.0)
+
+- `skills/spring-boot-to-rust/` is original documentation written for this repository. Ideas were adapted and rewritten in original wording from:
+  - <https://github.com/ressKim-io/ress-claude-agents>, skill `rust-from-spring` (MIT, Copyright (c) 2026 ressKim-io): Spring -> Rust idiomatic mappings such as DI -> explicit construction in `main`/`AppState`, `@Transactional` -> `pool.begin()`, `@ControllerAdvice` -> `IntoResponse`, `@Valid` -> newtypes, Flyway -> `sqlx::migrate!`. No files or text were copied.
+  - <https://github.com/rewrite-rs/skills>, skill `port-from-java` (BSD 3-Clause, Copyright (c) 2026-Present, rewrite.rs): Java parity traps (silent integer wraparound, UTF-16 strings, null, `equals`/`hashCode`) and differential verification over a corpus with one case per trap. No files or text were copied.
+  - <https://github.com/full-stack-skills/rust-skills>, skill `rust-java-migration` (Apache License 2.0): parity-first process, inventories before implementation, and not translating frameworks literally. No files or text were copied.
+  - <https://github.com/FaridMahmudlu/port-to-rust> (MIT, Copyright (c) 2026 Farid Mahmudlu): test-first workflow that captures behavior before translating, and Java semantic pitfalls. No files or text were copied.
+  - <https://github.com/erikwang2013/coding-to-rust>, skill `java-to-rust` (no license published), and <https://github.com/ricky8221/seatlock-rust-migration> (no license published): conceptual reference only (mapping tables topics, service-by-service migration, measured RAM comparison). No text was copied.
+
 ## rust-anything (MIT)
 
 - Upstream: <https://github.com/erkamyaman/rust-anything>, path `skills/rust-anything/`

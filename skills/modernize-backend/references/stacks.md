@@ -154,6 +154,7 @@ size, cold start), not automatically on raw throughput.
   Challenge. If the JVM's RAM is the invoice, compare "buy more RAM or
   fewer larger nodes" against engineering cost in
   [cost_model.md](cost_model.md) before committing.
+- For a dedicated Spring Boot -> Rust playbook (version detection for Boot 2.x/3.x/4.x and Java 17/21/25, Spring -> Axum and JPA/Hibernate -> SQLx mappings, modern-Java counter-proposal, parity and benchmarks), use the standalone `spring-boot-to-rust` skill, bundled in Layer 01 of `migration-suite`.
 
 ## .NET (ASP.NET Core)
 

@@ -110,6 +110,7 @@ def check_links():
         "migration-suite",
         "modernize-backend",
         "codeigniter-to-rust",
+        "spring-boot-to-rust",
         "paradigm-migration-planner",
         "rust-go-design-patterns",
         "system-icd-and-rfc",
