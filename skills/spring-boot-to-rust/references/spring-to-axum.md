@@ -8,13 +8,13 @@ Keep the domain flow and the observable HTTP behavior; rewrite the technical mac
 | --- | --- | --- |
 | `@RestController` class | Module with thin handler `async fn`s registered in a `Router` | Handlers only extract inputs, call a service function, and build the response. |
 | Class-level `@RequestMapping("/api")` | `.nest("/api", routes)` | Watch `server.servlet.context-path`, which prefixes every route. |
-| `@GetMapping`, `@PostMapping`, ... | `get(..)`, `post(..)`, ... in `routing` | Keep method-not-allowed behavior: Spring returns 405; Axum returns 405 when the path matches but the method does not. |
+| `@GetMapping`, `@PostMapping`, ... | `get(..)`, `post(..)`, ... in `routing` | Keep method-not-allowed behavior: Spring returns 405 with an **`Allow`** header listing the supported methods and the Boot error JSON; Axum returns 405 when the path matches but the method does not (add `.method_not_allowed_fallback(...)` or per-route fallbacks to reproduce the body and `Allow`). |
 | Mapping path without leading `/` (e.g. `@GetMapping("pets/list")`) | Write the path with the leading `/` | Spring MVC normalizes the pattern by adding the leading slash; the effective route has it. Confirm at runtime. |
 | `@PathVariable Long id` | `Path<i64>` (Axum 0.8 syntax `/items/{id}`; `/:id` panics in 0.8) | A non-numeric `id` is a type mismatch: Spring returns 400. Map Axum's `PathRejection` to the same status and body. |
 | `@RequestParam` | `Query<T>` with `Option` fields for optional params | Missing required params: Spring 400. Default values (`defaultValue`) must be reproduced. |
-| `@RequestBody Dto` | `Json<Dto>` | Malformed JSON or type errors: Spring 400 (`HttpMessageNotReadableException`). Wrap `JsonRejection` in a custom extractor so the error body matches. |
+| `@RequestBody Dto` | `Json<Dto>` | Malformed JSON or type errors: Spring 400 (`HttpMessageNotReadableException`). Axum's `Json` returns **422** for JSON data/type errors (`JsonDataError`), 400 for syntax errors, and 415 for a missing/wrong `Content-Type`; Spring returns 400, 400 and 415 respectively, with the Boot error JSON body (Axum rejections are plain text). Wrap `JsonRejection` in a custom extractor that maps each case to Spring's status and body. |
 | `@RequestHeader`, `@CookieValue` | `HeaderMap` / `TypedHeader`, cookie jar from `tower-cookies` if used | |
-| Return `String` | `(StatusCode::OK, body)` - plain text | `String` responses are `text/plain`, not JSON. |
+| Return `String` | `(StatusCode::OK, body)` - plain text | `String` responses are `text/plain`, not JSON. Spring writes `text/plain;charset=UTF-8` (no space), while Axum writes `text/plain; charset=utf-8`; normalize in comparisons. With `Accept: application/json`, Spring content negotiation may serialize the `String` as a JSON string (`application/json`). Record what the real service returns. |
 | Return object / `List<T>` | `Json(value)` | Field names and null handling must match Jackson (see section 7). |
 | `ResponseEntity<T>` | `(StatusCode, headers, body)` | Reproduce custom status codes and headers. |
 | Default success status | 200 OK | Spring MVC answers 200 unless told otherwise, including for `POST` creates. Do not "fix" to 201 in phase 1. |
@@ -45,12 +45,12 @@ Keep the domain flow and the observable HTTP behavior; rewrite the technical mac
 | Spring | Rust |
 | --- | --- |
 | `@ControllerAdvice` + `@ExceptionHandler(X.class)` | One `enum AppError` with `thiserror`, and `impl IntoResponse for AppError` with an exhaustive `match` that picks status, `Content-Type` and body |
-| Unhandled exception -> default Boot error JSON `{"timestamp","status","error","path"}` | Reproduce the default body shape for 500/404/405 if clients or tests see it; `timestamp` is normalized in comparisons |
+| Unhandled exception -> default Boot error JSON `{"timestamp","status","error","path"}` (fields such as `message` or `trace` appear only with `server.error.include-*` settings, and defaults differ by Boot version). Browser requests with `Accept: text/html` get the HTML Whitelabel error page instead of JSON | Reproduce the default body shape for 500/404/405 if clients or tests see it; `timestamp` is normalized in comparisons |
 | `ResponseStatusException`, `@ResponseStatus` | Variant mapped to that status |
 | `MethodArgumentNotValidException` (400 with field errors) | Validation error variant rendered in the same shape |
 | `HttpMessageNotReadableException` | Custom JSON extractor converts rejections into `AppError` |
 | Checked exceptions | `Result` variants |
-| Runtime exceptions such as `NullPointerException`, `EmptyResultDataAccessException`, constraint violations | Usually become 500 in Spring when uncaught. In phase 1, map them to the same status and body instead of "improving" them to 404. Grep catch sites before assuming they propagate. |
+| Runtime exceptions such as `NullPointerException`, `EmptyResultDataAccessException` (only Spring Data JPA 2.x; 3.x `deleteById` on a missing id does not throw), constraint violations | Usually become 500 in Spring when uncaught. In phase 1, map them to the same status and body instead of "improving" them to 404. Grep catch sites before assuming they propagate. |
 
 ## 5. Validation: `@Valid` -> newtypes / `validator`
 
@@ -78,7 +78,8 @@ Keep the domain flow and the observable HTTP behavior; rewrite the technical mac
 
 - Field names: Jackson uses JavaBean property names by default; with Lombok getters the JSON name equals the field name as written (for example `id_owner` stays `id_owner`). `@JsonProperty` and naming strategies (`SNAKE_CASE`, etc.) override this. Mirror names with `#[serde(rename = "...")]` or `rename_all`.
 - Nulls: Jackson includes `null` fields by default unless `NON_NULL`/`NON_EMPTY` inclusion is configured. In serde, `Option::None` serializes as `null` by default; do not add `skip_serializing_if` unless Java omitted the field.
-- Missing vs null vs unknown fields: by default Jackson treats a missing property as `null`, ignores unknown properties only if configured (`FAIL_ON_UNKNOWN_PROPERTIES` is off in Boot by default), and accepts numbers as strings in some cases. Match the observed behavior.
+- Missing vs null vs unknown fields: by default Jackson treats a missing property as `null`. **Spring Boot disables `FAIL_ON_UNKNOWN_PROPERTIES` by default, so unknown request fields are ignored** (plain Jackson without Boot fails on them). Serde also ignores unknown fields by default; do not add `deny_unknown_fields` unless Java rejected them.
+- Type coercion: Jackson is lenient by default and may accept a JSON number for a `String` field or a numeric string for a numeric field, while serde is strict and rejects them. Record this as a phase 1 difference for the user to approve, or write custom deserializers for parity.
 - Dates: `java.time` formats depend on `jackson-datatype-jsr310` and `WRITE_DATES_AS_TIMESTAMPS`; capture real outputs.
 - Numbers: `BigDecimal` -> `rust_decimal` (never `f64` for money); check scale in output.
 
@@ -95,6 +96,8 @@ Keep the domain flow and the observable HTTP behavior; rewrite the technical mac
 | Checkstyle / SpotBugs / Sonar | `cargo fmt --check`, `cargo clippy` |
 | Committed `target/` or JARs | Never commit `target/`; add it to `.gitignore` |
 
+The Maven/Gradle project may be **nested** in a subdirectory (for example `repo/app/pom.xml` with `docker-compose.yml` at the repository root). Locate `pom.xml`/`build.gradle*` with `find . -name pom.xml -o -name 'build.gradle*'` before running detection commands.
+
 Typical dependency set: `axum`, `tokio`, `sqlx` (with `runtime-tokio`, `mysql` or `postgres`, optionally `macros`, `migrate`), `serde`, `serde_json`, `tower-http`, `tracing`, `tracing-subscriber`, `thiserror`.
 
 ## 9. Java language traps that break parity silently
@@ -102,7 +105,7 @@ Typical dependency set: `axum`, `tokio`, `sqlx` (with `runtime-tokio`, `mysql` o
 | Trap | What differs | What to do |
 | --- | --- | --- |
 | Nulls everywhere | Any reference can be `null`; Jackson writes `null`; `Optional` is rare in legacy DTOs | Model real absence as `Option<T>`; never turn an invalid state into silent `Option` handling that changes responses. |
-| `findById(id).orElse(null)` | Returns `null`, often serialized as a `null` body with 200, or dereferenced later causing NPE -> 500 | Reproduce the observed status and body in phase 1; fix in phase 2. |
+| `findById(id).orElse(null)` | Returns `null`. When a `@RestController` method returns Java `null`, Spring MVC writes an **empty 0-byte body with 200 and no `Content-Type`**, not the JSON literal `null`. In Rust return an empty body (e.g. `(StatusCode::OK, ())`); never `Json(Option::<T>::None)`, which writes `null` with `application/json`. If the `null` is dereferenced later it causes NPE -> 500 | Reproduce the observed status and body in phase 1; fix in phase 2. |
 | NPE in stream filters or DTO mapping (`x.getA().equalsIgnoreCase(..)`, `pet.getOwner().getName()`) | One `null` value makes the whole request fail with 500 | Include fixtures with `null` fields; decide parity vs fix with the user. |
 | Case-insensitive comparisons | `equalsIgnoreCase` follows Java case rules | Use a comparison that matches for the data in scope; test accented characters if relevant. |
 | Integer overflow | Java wraps silently; Rust panics in debug and wraps in release | Choose `wrapping_*` to reproduce Java, or checked arithmetic with a new error path only if approved. |

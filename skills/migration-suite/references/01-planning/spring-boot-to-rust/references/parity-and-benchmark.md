@@ -33,8 +33,8 @@ If the source has JUnit/Spring tests, use them as characterization input: they e
 Typical observable bugs in legacy Spring CRUD services:
 
 - Edit endpoint returning a "deleted" message.
-- `findById(...).orElse(null)` producing a `null` body with 200.
-- `deleteById` on a missing id -> 500.
+- `findById(...).orElse(null)` producing an **empty 0-byte body with 200 and no `Content-Type`** (not the JSON literal `null`). Compare raw body bytes so an empty body and `null` are not treated as equal.
+- `deleteById` on a missing id -> 500 in Spring Data JPA 2.x (Boot 2.x), but a silent no-op with the normal 200 success response in Spring Data JPA 3.0+ (Boot 3.x/4.x). Check the version before choosing.
 - Deleting a parent that still has children -> FK violation -> 500.
 - `NullPointerException` in filters or DTO mapping when a field or relation is `null` -> 500.
 - `@OneToOne` unique constraint rejecting a second child for the same parent -> 500.

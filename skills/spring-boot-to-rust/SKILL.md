@@ -17,7 +17,7 @@ description: >-
   parity testing, strangler-fig rollout and real benchmarks.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Spring Boot (Java) to Rust
@@ -43,6 +43,8 @@ grep -nE 'spring-boot|<java.version>|maven.compiler|mysql|postgresql|flyway|liqu
 grep -rnE 'ddl-auto|datasource.url|dialect|server.port|server.servlet.context-path|jackson' src/main/resources/ 2>/dev/null
 unzip -p target/*.jar META-INF/MANIFEST.MF 2>/dev/null | grep -E 'Spring-Boot-Version|Build-Jdk'
 ```
+
+The build file may not be at the repository root: search subdirectories first (`find . -maxdepth 3 \( -name pom.xml -o -name 'build.gradle' -o -name 'build.gradle.kts' \)`), and resolve `src/main/resources/` and `target/*.jar` relative to the module directory.
 
 If the project is multi-module, list every module and decide which are in scope (web app, domain, batch jobs, shared libraries). If markers conflict (for example Boot 3 parent with `javax.*` imports left from a partial upgrade), report the conflict before planning.
 
@@ -98,6 +100,13 @@ Deliver the plan: detected versions, baseline (or "unknown - measure" with the m
 
 - **Phase 1:** reproduce the Java behavior exactly, including observable bugs, legacy messages, `null` serialization and status codes, unless the user approved a difference. Verify each endpoint with the differential tests in [references/parity-and-benchmark.md](references/parity-and-benchmark.md).
 - **Phase 2:** improvements (correct messages, 404/409 instead of 500, input validation, auth, CORS, least-privilege DB user, schema fixes) go behind a flag or a new API version, and must not regress phase 1 routes or JSON shapes while the flag is off.
+
+Implementation conventions for the Rust target (adapt names to the project, keep them consistent):
+
+- **Modules:** `src/config.rs`, `src/db.rs` (pool), `src/models.rs`, `src/dto.rs`, `src/repositories/` (a trait with a SQLx implementation and an in-memory fake), `src/services/`, `src/handlers/` (or `routes/`), `src/error.rs`, `src/app.rs` (router builder used by `main` and by tests), `src/main.rs`.
+- **Parity flag:** `STRICT_PARITY=true` by default for phase 1 legacy behavior; `STRICT_PARITY=false` enables phase 2 behavior without changing routes or JSON shapes.
+- **Tests without a database:** handler and contract tests use `tower::ServiceExt::oneshot` against the router built with the in-memory repository fake, so `cargo test` runs in CI without MySQL/PostgreSQL. Add DB-backed tests separately when a database is available.
+- **Deliverables:** `db/schema.sql` (exported or inferred Hibernate schema, documented as such), multi-stage `Dockerfile`, side-by-side `docker-compose.yml` with separate databases, `.env.example` with placeholders only, `parity_benchmark.sh`, `README.md`.
 
 Execute in verified waves, run parity and security checks per wave, benchmark both sides with the same method, and finish with a Go/No-Go decision before any cutover. Production deploys, DNS and proxy changes are done only by the user.
 
