@@ -1,0 +1,104 @@
+---
+name: parity-and-shadow-testing
+description: >-
+  Prove that a migrated or rewritten system behaves like the original. Use when
+  comparing old vs new implementations (A/B parity), capturing golden masters or
+  characterization tests before changing legacy code, normalizing diffs
+  (timestamps, IDs, ordering, float tolerances, volatile fields), mirroring
+  production traffic to the new system (shadow traffic / dark launch), setting
+  numeric exit criteria for parity, or defining automatic rollback on parity or
+  error regressions. Produces a parity plan, comparison rules and a report with
+  real results.
+license: Apache-2.0
+---
+
+# Parity and Shadow Testing
+
+A migration is correct when users and downstream systems cannot tell the difference, except for changes that were **approved on purpose**. This skill sets up the evidence: a baseline captured from the old system, comparison rules that ignore irrelevant noise without hiding real differences, shadow traffic, numeric exit criteria, and automatic rollback.
+
+Parity thresholds and accepted behavior changes belong to the user. Propose them in the plan and get them approved before using them as a gate.
+
+## Principles
+
+1. **Capture before changing.** Record the old system's behavior (golden master) before porting a unit.
+2. **Compare observable behavior**, not internal structure: responses, status codes, headers that matter, emitted events, database writes, files, side effects.
+3. **Normalize only what is provably irrelevant.** Every ignored or normalized field is listed with a reason.
+4. **Intentional differences are approved, not normalized away.** A changed behavior goes to the approved-differences list with the user's decision.
+5. **Numeric criteria.** Parity is a measured rate against a threshold, not a feeling.
+6. **Shadow traffic never causes side effects** in the new system toward real users or external services.
+
+## Workflow
+
+### Step 1: Define the parity scope
+
+- Units and interfaces to compare (from the ICD if one exists).
+- Inputs: recorded production traffic (redacted), replayed logs, generated cases, existing tests, edge cases (empty, max size, invalid, concurrent).
+- Outputs and side effects to compare: responses, DB writes, queue messages, emails/notifications (captured, not sent), files, logs that are part of the contract.
+- Approved behavior changes from the migration plan or ADRs.
+
+### Step 2: Capture golden masters / characterization tests
+
+- Run the old system on the input set in a controlled environment and store outputs and side effects.
+- Pin nondeterministic inputs where possible (clock, random seeds, external stubs).
+- Store inputs and expected outputs together, versioned, so the new system replays the same cases.
+- For legacy code without tests, characterization tests describe what the code does, not what it should do.
+
+### Step 3: Define comparison and normalization rules
+
+| Kind of difference | Typical handling | Must be documented |
+| :-- | :-- | :-- |
+| Timestamps, generated IDs, request IDs | Replace with placeholders or compare format only | Yes |
+| Unordered collections | Sort by a stable key before comparing | Yes |
+| Floating point | Absolute and/or relative tolerance (e.g. `abs(a-b) <= 1e-9`) | Yes, with the tolerance |
+| Map key order, whitespace, JSON formatting | Canonical serialization | Yes |
+| Headers such as `Date`, `Server` | Ignore | Yes |
+| Error message wording | Compare code/status; wording only if part of the contract | Yes |
+| Real behavior changes | **Not normalized**: approved-differences list | Yes, with approval |
+
+Never add a normalization rule just to make a failing comparison pass. Investigate first.
+
+### Step 4: Run A/B comparison
+
+- Replay the same inputs against old and new.
+- Diff normalized outputs and side effects.
+- Classify each mismatch: bug in new, bug in old (record, decide with user), approved difference, nondeterminism not yet normalized, environment difference.
+- Fix the new system for real bugs; rerun the full set, not only the failing case.
+
+### Step 5: Shadow traffic / dark launch
+
+- Mirror a copy of real requests to the new system; the response returned to users still comes from the old system.
+- Disable or stub side effects in the shadow path: writes go to a shadow database/schema, outgoing messages to shadow topics, external calls to stubs or read-only endpoints.
+- Sample if needed (e.g. 1–10 %) and include peak traffic.
+- Compare responses asynchronously; store mismatches with request context (redacted).
+- Watch latency and errors of the new system under real load.
+
+### Step 6: Numeric exit criteria
+
+Set before running, approved by the user. Example shape:
+
+| Metric | Threshold |
+| :-- | :-- |
+| Match rate on golden masters | 100 % after approved differences |
+| Match rate on shadow traffic | ≥ 99.9 % of compared requests |
+| Unexplained mismatches | 0 |
+| New-system error rate vs old | not higher than old by more than X |
+| p95 / p99 latency vs old | within agreed budget |
+| Shadow duration / sample size | at least N requests and M hours, including peak |
+
+### Step 7: Automatic rollback triggers
+
+During canary or cutover, roll back automatically (or alert for immediate manual rollback where automation is not available) when:
+
+- parity match rate falls below the threshold over a window;
+- error rate or latency exceeds the agreed budget;
+- data reconciliation finds divergence.
+
+Rollback must be rehearsed: route traffic back to the old system, disable the new path with a kill switch, and keep the old system available until the observation period ends.
+
+### Step 8: Report
+
+Write a parity report with: scope, input sets, normalization rules and reasons, approved differences, results per interface (counts, match rates), mismatches and their classification, shadow configuration, exit criteria vs measured values, and the recommendation (proceed, fix, or stop). Include real command output; do not claim parity without results.
+
+## References
+
+- [references/parity_checklist.md](references/parity_checklist.md) — checklist, normalization table, shadow safety checklist, exit criteria and rollback table templates.

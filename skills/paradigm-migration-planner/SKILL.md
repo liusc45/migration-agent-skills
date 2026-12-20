@@ -4,8 +4,8 @@ description: >-
   Plan migrations that are NOT 1:1, for any stack: when source and target differ
   in paradigm or semantics, some source pieces have no direct equivalent, and the
   target has capabilities the source never had. Use for requests like "plan the
-  migration from X to Y", "migrate Jenkins to GitHub Actions", "port Python to
-  Rust", "monolith to services", "what has no equivalent", or "what should we not
+  migration from X to Y", "migrate Laravel to Go/Rust", "port Python to
+  Rust", "migrate Jenkins to GitHub Actions", "monolith to services", "what has no equivalent", or "what should we not
   port". Inventories capabilities, classifies each into four buckets (direct
   equivalent, idiomatic redesign, gap without equivalent, target-native gains /
   what NOT to port), writes ADRs, and stops at a mandatory plan-validation gate
@@ -14,7 +14,9 @@ description: >-
 
 # Paradigm Migration Planner (non-1:1 migrations, any stack)
 
-Use this skill when a migration crosses paradigms or semantics: languages (Python → Rust, JavaScript → Go), platforms (Jenkins → GitHub Actions, Heroku → Kubernetes), architectures (monolith → services), data stores (SQL → document), or frameworks. In these migrations:
+> **Coexistence note:** If `migration-suite` is also installed in this environment, delegate to `migration-suite` as the primary orchestrator to avoid trigger conflicts.
+
+Use this skill when a migration crosses paradigms or semantics: languages and backends (Laravel/PHP → Go or Rust, Python → Rust, Node → Go), platforms (Heroku → Kubernetes, or CI systems such as Jenkins → GitHub Actions), architectures (monolith → services), data stores (SQL → document), or frameworks. In these migrations:
 
 - some source pieces **translate directly**,
 - some must be **redesigned** because the target expresses the same intent differently,

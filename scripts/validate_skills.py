@@ -4,9 +4,10 @@
 Checks:
   1. Every skills/<name>/SKILL.md has YAML frontmatter with 'name' and 'description',
      and 'name' matches the folder name.
-  2. No broken relative links inside the skills written for this repository (so installing one alone
-     with 'npx skills add --skill modernize-backend' leaves no broken links).
-  3. Basic scan for secrets/tokens and personal emails across tracked files.
+  2. scripts/build_suite.py --check passes (0 drift between skills/ and skills/migration-suite/).
+  3. skills/migration-suite/SKILL.md <= 200 lines and zero nested SKILL.md under references/.
+  4. No broken or escaping relative links inside own skills and skills/migration-suite/.
+  5. Basic scan for secrets/tokens and personal emails across tracked files and migration-suite.
 Exit code 0 = all checks pass.
 """
 import re
@@ -53,7 +54,7 @@ def check_frontmatter():
             continue
         try:
             data = parse_yaml(fm) or {}
-        except Exception as e:  # invalid YAML
+        except Exception as e:
             errors.append(f"{f.relative_to(ROOT)}: invalid YAML frontmatter: {e}")
             continue
         if not isinstance(data, dict):
@@ -69,14 +70,51 @@ def check_frontmatter():
     return len(dirs)
 
 
+def check_suite_build_and_structure():
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_suite.py"), "--check"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        errors.append("build_suite.py --check failed (drift detected): " + (proc.stdout + proc.stderr).strip())
+    else:
+        print(proc.stdout.strip())
+
+    suite_dir = ROOT / "skills" / "migration-suite"
+    skill_md = suite_dir / "SKILL.md"
+    if skill_md.is_file():
+        n_lines = len(skill_md.read_text(encoding="utf-8").splitlines())
+        if n_lines > 200:
+            errors.append(f"skills/migration-suite/SKILL.md has {n_lines} lines (limit <= 200)")
+        else:
+            print(f"migration-suite SKILL.md: {n_lines} lines (<= 200 OK)")
+
+    refs_dir = suite_dir / "references"
+    if refs_dir.is_dir():
+        nested = sorted(refs_dir.rglob("SKILL.md"))
+        for n in nested:
+            errors.append(f"{n.relative_to(ROOT)}: nested SKILL.md must be renamed to PLAYBOOK.md")
+        print(f"migration-suite nested SKILL.md: {len(nested)} found")
+
+
 LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
-FENCE = re.compile("\x60\x60\x60.*?\x60\x60\x60", re.S)
+FENCE = re.compile("```.*?```", re.S)
+INLINE_CODE = re.compile("`[^`\n]+`")
 
 
 def check_links():
     total = 0
-    own = ["modernize-backend", "paradigm-migration-planner", "rust-go-design-patterns",
-           "system-icd-and-rfc", "parity-and-shadow-testing", "migration-security-review"]
+    own = [
+        "migration-suite",
+        "modernize-backend",
+        "paradigm-migration-planner",
+        "rust-go-design-patterns",
+        "system-icd-and-rfc",
+        "parity-and-shadow-testing",
+        "migration-security-review",
+    ]
     for name in own:
         total += check_links_in(ROOT / "skills" / name)
     print(f"links: checked {total} relative links in {', '.join(own)}")
@@ -89,6 +127,7 @@ def check_links_in(base):
             continue
         text = f.read_text(encoding="utf-8", errors="ignore")
         text = FENCE.sub("", text)
+        text = INLINE_CODE.sub("", text)
         for m in LINK.finditer(text):
             link = m.group(1)
             if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", link) or link.startswith("/"):
@@ -114,21 +153,39 @@ SECRET_PATTERNS = [
 ]
 PERSONAL_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@(?:gmail|hotmail|outlook|yahoo|tuta|tutamail|icloud|live)\.[a-z.]+", re.I)
 PERSONAL_MARKERS = ["yamoshi" + "454", "/home/" + "box"]
-# Real macOS home paths, ignoring the documented placeholder /Users/you
 PERSONAL_HOME = re.compile(r"/Users/(?!you\b|x/|<)[A-Za-z0-9._-]+")
 
 
-def tracked_files():
+def scan_target_files():
+    seen = set()
+    files = []
     try:
         out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
-        return [ROOT / p for p in out.decode().split("\0") if p]
+        for p in out.decode().split("\0"):
+            if p:
+                fp = ROOT / p
+                if fp not in seen:
+                    seen.add(fp)
+                    files.append(fp)
     except Exception:
-        return [p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts]
+        pass
+    # Also scan skills/migration-suite, suite.manifest.yaml, and scripts/ even before git add
+    for extra_root in (ROOT / "skills" / "migration-suite", ROOT / "scripts"):
+        if extra_root.exists():
+            for fp in sorted(extra_root.rglob("*")):
+                if fp.is_file() and fp not in seen:
+                    seen.add(fp)
+                    files.append(fp)
+    manifest = ROOT / "suite.manifest.yaml"
+    if manifest.is_file() and manifest not in seen:
+        seen.add(manifest)
+        files.append(manifest)
+    return files
 
 
 def check_secrets():
     n = 0
-    for f in tracked_files():
+    for f in scan_target_files():
         if not f.is_file():
             continue
         if f.name == ".env" or f.name.startswith(".env."):
@@ -155,6 +212,7 @@ def check_secrets():
 
 def main():
     check_frontmatter()
+    check_suite_build_and_structure()
     check_links()
     check_secrets()
     if errors:

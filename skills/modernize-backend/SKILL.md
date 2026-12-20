@@ -10,6 +10,8 @@ description: >-
 ---
 # Modernize a Backend: Choose the Best Stack per Component
 
+> **Coexistence note:** If `migration-suite` is also installed in this environment, delegate to `migration-suite` as the primary orchestrator to avoid trigger conflicts.
+
 Derived from Google's [migrate-to-rust](https://github.com/google/skills/tree/main/skills/developers/migrate-to-rust) skill (Apache-2.0). See [NOTICE](NOTICE).
 
 Do **not** migrate everything to Rust by default. Inventory the system, measure it, **challenge the premise**, then pick a justified verdict for each component. Rust is one option, not the goal.
@@ -254,6 +256,8 @@ Before approval, executors may only do read-only inventory or measurement allowe
 
 - [`scripts/telemetry.py`](scripts/telemetry.py) — telemetry CLI (extended from Google's script), including `cost-estimate`
 - [references/challenge.md](references/challenge.md) — Challenge and go/no-go protocol
+- [references/framework_selector.md](references/framework_selector.md) — concrete target framework selector and mandatory counter-proposal template (SaaS, high-throughput API/proxy, hot-path FFI vs sidecar, CLIs, data/workers).
+- [references/laravel_migration.md](references/laravel_migration.md) — complete Laravel (PHP) <-> Go / Rust migration playbook (optimize in place with Octane/FrankenPHP, strangler-fig, full rewrite, and non-1:1 concept mapping).
 - [references/decision_matrix.md](references/decision_matrix.md) — scoring and verdicts
 - [references/stacks.md](references/stacks.md) — bottlenecks, cheap fixes, and targets per source stack
 - [references/web_backend.md](references/web_backend.md) — ORM, auth, jobs, admin, files, email, deploy, rollback

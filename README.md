@@ -4,7 +4,26 @@ Curated agent skills for modernizing backends and migrating them to **Rust** or 
 
 ## Install
 
-### Recommended minimal profile (migration core)
+### Recommended: Unified `migration-suite` (1 command, all-in-one)
+
+> **Important:** Install **either** `migration-suite` **or** the individual skills below — **not both**, to avoid overlapping triggers.
+
+```bash
+npx skills add liusc45/migration-agent-skills --skill migration-suite
+```
+
+`migration-suite` is a single, self-contained skill deterministically generated from `skills/` via `suite.manifest.yaml` and `python3 scripts/build_suite.py`. It bundles 43 curated migration playbooks across 5 progressive-loading layers (with nested `SKILL.md` renamed to `PLAYBOOK.md` so only **1 skill** is registered), its own `NOTICE.md` and `licenses/`, a **Framework Selector + Mandatory Counter-Proposal**, full **Laravel (PHP) <-> Go / Rust** migration routes, and a strict **plan-first gate** that locks `03-executors/` until the user approves the plan.
+
+| Suite Layer | Folder | Contents |
+| :-- | :-- | :-- |
+| **01. Planning & Challenge** | `references/01-planning/` | `modernize-backend` (incl. `framework_selector.md` & `laravel_migration.md`), `paradigm-migration-planner`, `how`, `why`, `interrogate`, `sharpen` |
+| **02. Architecture & Data** | `references/02-architecture-and-data/` | `architect`, `hexagonal-architecture`, `c4-architecture`, `documentation-and-adrs`, `system-icd-and-rfc`, `api-and-interface-design`, `database-migrations`, `deprecation-and-migration`, `working-with-legacy-code`, `rust-go-design-patterns`, `golang-design-patterns` |
+| **03. Executors *(LOCKED until approval)*** | `references/03-executors/` | `migrate-to-rust`, `rust-anything`, `go-anything`, `golang-modernize`, `go-modernize`, `go-test-quality`, `go-ci`, `ci-cd-and-automation` |
+| **04. Verification & Security** | `references/04-verification-and-security/` | `blast-radius`, `parity-and-shadow-testing`, `contract-testing`, `migration-security-review`, `security-audit`, `security-threat-model`, `principle-prove-it-works`, `tdd`, `benchmark-checklist` |
+| **05. Learning & Principles** | `references/05-learning-and-principles/` | `self-improving-agent`, `postmortem-writing`, `reflect`, `correct`, plus 5 plan-safe engineering principles (excludes `poteto-mode` and `principle-never-block-on-the-human`) |
+
+### Alternative: Individual skills (minimal profile)
+
 
 ```bash
 npx skills add liusc45/migration-agent-skills \
