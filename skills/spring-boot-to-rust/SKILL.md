@@ -30,6 +30,8 @@ Plan-first playbook for moving a Spring Boot service to Rust. It follows the sam
 
 Spring Boot 2.x, 3.x and 4.x differ in the Java baseline (2.x supports Java 8/11/17; 3.x and 4.x require Java 17+ and run on Java 21 and 25 LTS), the namespace (`javax.*` vs `jakarta.*`), Hibernate version and its defaults (ID generation, naming strategies), JSON library defaults, and Spring Security configuration style. Java 21/25 add virtual threads, records, sealed classes and pattern matching. Record the versions from files, not from memory; the version matrix is in [references/modern-java-baseline.md](references/modern-java-baseline.md).
 
+In `migration-suite`, add Spring versions to the existing **Etapa 0 — Cartografía** framework detection table. Log them under `stage: "00-cartografia"` and reuse the cut map and data contracts.
+
 | What | Where to look | Why it matters |
 | --- | --- | --- |
 | Spring Boot version | `<parent>` `spring-boot-starter-parent` version or `spring-boot-dependencies` BOM in `pom.xml`; `org.springframework.boot` plugin version or `libs.versions.toml` in Gradle; `Spring-Boot-Version` in the built JAR `META-INF/MANIFEST.MF` | 2.x vs 3.x defaults (error JSON, trailing-slash matching, security DSL) |
@@ -93,15 +95,15 @@ Also decide the **data plan**: one schema owner during coexistence, how IDs are 
 
 ## Hard Stage-Completion Gates (mandatory — a missing item blocks the gate)
 
-1. **Static dependency graph (leaf-nodes-up).** Before any code is ported, build a module dependency graph from static evidence (Maven/Gradle module dependencies, package imports, constructor/`@Autowired` injection, JPA relations and FKs), cite each edge `[file:line]`, and derive the wave order topologically: leaves (no in-scope dependencies) first; a module is ported only after its dependencies are ported or bridged by an approved gap exit. Collapse cycles into one wave or break them with an ADR-approved seam. Impact ranking decides scope; the graph decides order.
+1. **Static dependency graph (leaf-nodes-up).** Before any code is ported, derive the module dependency graph from the Etapa 0 edge list. For Spring, include Maven/Gradle module dependencies, package imports, constructor/`@Autowired` injection, JPA relations and FKs. Cite each edge `[file:line]`. Order cut units first, then modules inside each unit, topologically: leaves (no in-scope dependencies) first; a module is ported only after its dependencies are ported or bridged by an approved gap exit. Collapse cycles into one wave or break them with an ADR-approved seam. Impact ranking decides scope; the graph decides order.
 2. **JSONL stage log.** Every stage emits one JSON object per line with exactly `stage`, `file`, `line`, `error_type`, `status`, `detail` — `null` for inapplicable `file`/`line`, `error_type: "none"` on passes, `status` one of `pass|fail|fixed|blocked|skipped|manual` — and ends with a summary line. Before plan approval print it as a fenced `jsonl` block in chat; after approval append to `migration_log.jsonl`. No log, or unresolved `fail`/`blocked` lines, means the stage is not complete.
-3. **Uncovered Edge Cases — Manual Testing Before Cutover.** The plan includes this section: scenario, why automation does not cover it, `[file:line]`, manual steps, expected result, owner, status. Check at least `@Scheduled`/batch jobs, `@Async` and transaction propagation, lazy loading and open-in-view, Jackson null/date/time-zone serialization, profile-specific config, filter-chain order, `*_seq` ID allocation under concurrent writers, and multipart limits. "None" must list the categories reviewed. Every row must be `passed` or explicitly accepted by the user before cutover.
+3. **Uncovered Edge Cases — Manual Testing Before Cutover.** The plan includes this section: scenario, why automation does not cover it, `[file:line]`, manual steps, expected result, owner, status. Check at least `@Scheduled`/batch jobs, `@Async` and transaction propagation, lazy loading and open-in-view, Jackson null/date/time-zone serialization, profile-specific config, filter-chain order, `*_seq` ID allocation under concurrent writers, multipart limits, plus cross-service consistency, partial failure and contract version skew for every cut or bridgeable seam. "None" must list the categories reviewed. Every row must be `passed` or explicitly accepted by the user before cutover.
 
 ## Step 4 — User Plan-Validation Gate
 
-Deliver the plan: detected versions, baseline (or "unknown - measure" with the method), HTTP contract inventory with parity bugs, target + counter-proposal, four-bucket matrix, dependency graph with wave order, uncovered-edge-cases section, JSONL log, data/schema plan, phase 1 vs phase 2 split, security notes and verification plan.
+Deliver the plan: the Etapa 0 package, detected versions, baseline (or `unknown — measure X` with the method), HTTP contract inventory with parity bugs, target + counter-proposal, four-bucket matrix, dependency graph with wave order, uncovered-edge-cases section, JSONL log, data/schema plan, phase 1 vs phase 2 split, security notes and verification plan.
 
-**Stop and wait for explicit user approval. NO code migration until the user approves the plan.** After approval, freeze the translation rulebook (JSON naming, null handling, error mapping, date/decimal formats, parity-bug decisions); change it only with user agreement.
+**Wait for explicit plan approval before migrating code.** In `migration-suite`, this is the router’s single plan gate. After approval, freeze the translation rulebook (JSON naming, null handling, error mapping, date/decimal formats, parity-bug decisions); change it only with user agreement.
 
 ## Step 5 — Phase 1 (1:1 parity), then Phase 2 (improvements behind a flag)
 

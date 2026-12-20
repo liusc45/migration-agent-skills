@@ -19,14 +19,7 @@ To allow `npx skills add --skill migration-suite` to install a single skill with
 | `01-planning` | `codeigniter-to-rust` | [MIT](LICENSE) | Original to this repository (CI3/CI4 structure informed by yasserstudio/codeigniter-skills, MIT; no files copied) |
 | `01-planning` | `spring-boot-to-rust` | [MIT](LICENSE) | Original to this repository (concepts adapted from ressKim-io/ress-claude-agents rust-from-spring MIT, rewrite-rs/skills port-from-java BSD-3-Clause, full-stack-skills/rust-skills rust-java-migration Apache-2.0, FaridMahmudlu/port-to-rust MIT; no files copied) |
 | `01-planning` | `paradigm-migration-planner` | [Apache-2.0](LICENSE) | Original to this repository |
-| `01-planning` | `how` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
-| `01-planning` | `why` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
-| `02-architecture-and-data` | `architect` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
-| `02-architecture-and-data` | `hexagonal-architecture` | [MIT](licenses/ecc-MIT.txt) | affaan-m/ECC (MIT, Copyright 2026 Affaan Mustafa) |
-| `02-architecture-and-data` | `c4-architecture` | [MIT](licenses/softaworks-agent-toolkit-MIT.txt) | softaworks/agent-toolkit (MIT, Copyright 2026 Leonardo Flores) |
-| `02-architecture-and-data` | `documentation-and-adrs` | [MIT](licenses/addyosmani-agent-skills-MIT.txt) | addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani) |
 | `02-architecture-and-data` | `system-icd-and-rfc` | [Apache-2.0](LICENSE) | Original to this repository |
-| `02-architecture-and-data` | `api-and-interface-design` | [MIT](licenses/addyosmani-agent-skills-MIT.txt) | addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani) |
 | `02-architecture-and-data` | `database-migrations` | [MIT](licenses/ecc-MIT.txt) | affaan-m/ECC (MIT, Copyright 2026 Affaan Mustafa) |
 | `02-architecture-and-data` | `deprecation-and-migration` | [MIT](licenses/addyosmani-agent-skills-MIT.txt) | addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani) |
 | `02-architecture-and-data` | `working-with-legacy-code` | [MIT](licenses/wondelai-skills-MIT.txt) | wondelai/skills (MIT, Copyright 2025 Wondel.ai sp. z o.o.) |
@@ -38,21 +31,13 @@ To allow `npx skills add --skill migration-suite` to install a single skill with
 | `03-executors` | `go-test-quality` | [MIT](licenses/go-agent-skills-MIT.txt) | eduardo-sl/go-agent-skills (MIT, Copyright 2026 Eduardo Spinelli de Lima) |
 | `03-executors` | `go-ci` | [MIT](licenses/go-agent-skills-MIT.txt) | eduardo-sl/go-agent-skills (MIT, Copyright 2026 Eduardo Spinelli de Lima) |
 | `03-executors` | `ci-cd-and-automation` | [MIT](licenses/addyosmani-agent-skills-MIT.txt) | addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani) |
-| `04-verification-and-security` | `blast-radius` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
 | `04-verification-and-security` | `parity-and-shadow-testing` | [Apache-2.0](LICENSE) | Original to this repository |
 | `04-verification-and-security` | `contract-testing` | [MIT](licenses/petrkindlmann-qa-skills-MIT.txt) | petrkindlmann/qa-skills (MIT, Copyright 2026 Petr Kindlmann) |
 | `04-verification-and-security` | `migration-security-review` | [Apache-2.0](LICENSE) | Original to this repository |
 | `04-verification-and-security` | `security-audit` | [MIT](licenses/cloudflare-security-audit-MIT.txt) | cloudflare/security-audit-skill (MIT, Copyright 2025-2026 Cloudflare, Inc.) |
-| `04-verification-and-security` | `interrogate` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
-| `04-verification-and-security` | `principle-prove-it-works` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
-| `04-verification-and-security` | `tdd` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
 | `04-verification-and-security` | `benchmark-checklist` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
 | `05-learning-and-principles` | `postmortem-writing` | [MIT](licenses/wshobson-agents-MIT.txt) | wshobson/agents (MIT, Copyright 2024 Seth Hobson) |
 | `05-learning-and-principles` | `correct` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
-| `05-learning-and-principles` | `principle-attack-the-premise` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
-| `05-learning-and-principles` | `principle-fix-root-causes` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
-| `05-learning-and-principles` | `principle-sequence-verifiable-units` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
-| `05-learning-and-principles` | `principle-make-operations-idempotent` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
 | `06-post-migration` | `rust-framework-playbooks` | [Apache-2.0](LICENSE) | Original to this repository (concepts informed by permissive MIT/Apache-2.0 upstream skills: loco-rs/loco, nodnarbnitram/claude-code-extensions, Mindrally/skills, longbridge/gpui-component, bobmatnyc/claude-mpm-skills, existential-birds/beagle, pedromneto97/custom-skills, TerminalSkills/skills, Nevaberry/nevaberry-plugins, full-stack-skills/rust-skills, gamedev-skills/awesome-gamedev-agent-skills, vanillagreencom/kendex, gregorycarnegie/egui-agent-skills; no files copied) |
 
 ## Included license files
@@ -67,6 +52,5 @@ To allow `npx skills add --skill migration-suite` to install a single skill with
 - [`licenses/petrkindlmann-qa-skills-MIT.txt`](licenses/petrkindlmann-qa-skills-MIT.txt)
 - [`licenses/pstack-MIT.txt`](licenses/pstack-MIT.txt)
 - [`licenses/rust-anything-MIT.txt`](licenses/rust-anything-MIT.txt)
-- [`licenses/softaworks-agent-toolkit-MIT.txt`](licenses/softaworks-agent-toolkit-MIT.txt)
 - [`licenses/wondelai-skills-MIT.txt`](licenses/wondelai-skills-MIT.txt)
 - [`licenses/wshobson-agents-MIT.txt`](licenses/wshobson-agents-MIT.txt)

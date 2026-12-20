@@ -21,10 +21,10 @@ exclude_globs:
 layers:
   - id: 01-planning
     title: "Layer 1 — Planning, Inventory & Challenge"
-    purpose: "Measure baselines, challenge the premise, select concrete target frameworks with a counter-proposal, and classify non-1:1 capabilities before any code is changed."
+    purpose: "Run Etapa 0 — Cartografía (framework detection, coupling cut map, data contracts), then measure baselines, challenge the premise, select concrete target frameworks with a counter-proposal, and classify non-1:1 capabilities before any code is changed."
     skills:
       - name: modernize-backend
-        when: "Backend/desktop/hot-path baseline measurement, Evidence-Based Architecture Diagnosis, Challenge stage, Impact-Driven Prioritization, Framework Selector + Counter-Proposal, Laravel/PHP/Desktop playbooks, cost model, and Go/No-Go gate (use migration-suite as the sole multi-layer orchestrator)."
+        when: "Etapa 0 — Cartografía contract (`references/cartografia.md`), backend/desktop/hot-path baseline measurement, Evidence-Based Architecture Diagnosis, Challenge stage, Impact-Driven Prioritization, Framework Selector + Counter-Proposal, Laravel/PHP/Desktop playbooks, cost model, and Go/No-Go gate (use migration-suite as the sole multi-layer orchestrator)."
         upstream: "Derivative of google/skills migrate-to-rust (Apache-2.0)"
         license: Apache-2.0
         license_file: LICENSE
@@ -43,58 +43,23 @@ layers:
         upstream: "Original to this repository"
         license: Apache-2.0
         license_file: LICENSE
-      - name: how
-        when: "Trace how an existing legacy system actually works end-to-end before planning changes."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: why
-        when: "Understand historical design reasons behind legacy code before removing or redesigning it."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
 
   - id: 02-architecture-and-data
     title: "Layer 2 — Architecture, Interfaces & Data"
-    purpose: "Design target boundaries, ADRs, ICDs/RFCs, API contracts, expand-contract DB migrations, and idiomatic Rust/Go patterns."
+    purpose: "Design target boundaries, ADRs, ICDs/RFCs, expand-contract DB migrations, and idiomatic Rust/Go patterns."
     skills:
-      - name: architect
-        when: "Sketch target types, module boundaries, and trait/interface signatures before coding."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: hexagonal-architecture
-        when: "ONLY when Evidence-Based Diagnosis proves domain logic is entangled across >=2 delivery/storage adapters AND an ADR approves Ports & Adapters; do not apply by default to simple CRUD services."
-        upstream: "affaan-m/ECC (MIT, Copyright 2026 Affaan Mustafa)"
-        license: MIT
-        license_file: licenses/ecc-MIT.txt
-      - name: c4-architecture
-        when: "Produce Context/Container/Component diagrams for before/after system views."
-        upstream: "softaworks/agent-toolkit (MIT, Copyright 2026 Leonardo Flores)"
-        license: MIT
-        license_file: licenses/softaworks-agent-toolkit-MIT.txt
-      - name: documentation-and-adrs
-        when: "Git-based doc-drift auditing and formal multi-file ADR conventions when a repo already uses docs/adr/ (otherwise use concise 10-20 line ADRs in DECISIONS.md)."
-        upstream: "addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani)"
-        license: MIT
-        license_file: licenses/addyosmani-agent-skills-MIT.txt
       - name: system-icd-and-rfc
-        when: "Write formal Interface Control Documents (ICDs) and RFCs for existing/strangler cross-service boundaries, shared DBs, and FFI."
+        when: "Expand each Etapa 0 seam data contract into a formal ICD entry, and write RFCs for split decisions, shared DBs and FFI."
         upstream: "Original to this repository"
         license: Apache-2.0
         license_file: LICENSE
-      - name: api-and-interface-design
-        when: "Net-new Phase-2/v2 API shapes, pagination, and atomic Idempotency-Key semantics (use system-icd-and-rfc for existing/strangler cross-service contracts)."
-        upstream: "addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani)"
-        license: MIT
-        license_file: licenses/addyosmani-agent-skills-MIT.txt
       - name: database-migrations
         when: "Plan zero-downtime expand-contract schema migrations and dual-write safety."
         upstream: "affaan-m/ECC (MIT, Copyright 2026 Affaan Mustafa)"
         license: MIT
         license_file: licenses/ecc-MIT.txt
       - name: deprecation-and-migration
-        when: "Plan phased API/feature deprecation, caller migration, and safe sunsetting."
+        when: "Retire the legacy side and migrate remaining callers after cutover sign-off."
         upstream: "addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani)"
         license: MIT
         license_file: licenses/addyosmani-agent-skills-MIT.txt
@@ -151,15 +116,10 @@ layers:
 
   - id: 04-verification-and-security
     title: "Layer 4 — Verification, Parity & Security"
-    purpose: "Prove behavioral equivalence, measure blast radius and benchmarks, and audit security before cutover."
+    purpose: "Prove behavioral equivalence, validate benchmarks, and audit security before cutover."
     skills:
-      - name: blast-radius
-        when: "Map downstream callers, shared tables, queues, and failure impact before cutting over."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
       - name: parity-and-shadow-testing
-        when: "Run A/B response diffing, shadow traffic replay, and canary verification."
+        when: "Run A/B response diffing, shadow traffic replay, and canary verification, seam data-contract parity and the independent adversarial pass."
         upstream: "Original to this repository"
         license: Apache-2.0
         license_file: LICENSE
@@ -178,21 +138,6 @@ layers:
         upstream: "cloudflare/security-audit-skill (MIT, Copyright 2025-2026 Cloudflare, Inc.)"
         license: MIT
         license_file: licenses/cloudflare-security-audit-MIT.txt
-      - name: interrogate
-        when: "Adversarial stress-test of a migration diff, prototype, or design before Go/No-Go; only findings proven by a real run survive."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: principle-prove-it-works
-        when: "Enforce live end-to-end verification evidence before claiming any phase is done."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: tdd
-        when: "Drive parity and domain logic with red-green-refactor test discipline."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
       - name: benchmark-checklist
         when: "Vet latency, throughput, and memory benchmarks to avoid invalid before/after comparisons."
         upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
@@ -200,8 +145,8 @@ layers:
         license_file: licenses/pstack-MIT.txt
 
   - id: 05-learning-and-principles
-    title: "Layer 5 — Learning, Postmortems & Engineering Principles"
-    purpose: "Capture lessons learned, run blameless postmortems, and apply safe migration principles."
+    title: "Layer 5 — Learning & Postmortems"
+    purpose: "Run blameless postmortems after failed cutovers and turn repeated mistakes into structural checks."
     skills:
       - name: postmortem-writing
         when: "Write structured incident/rollback postmortems if a cutover or canary fails."
@@ -210,26 +155,6 @@ layers:
         license_file: licenses/wshobson-agents-MIT.txt
       - name: correct
         when: "Turn repeated migration/agent mistakes into structural checks (architecture, types, lints, tests)."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: principle-attack-the-premise
-        when: "Challenge unverified assumptions when a migration path feels forced or keeps hitting friction."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: principle-fix-root-causes
-        when: "Trace compiler, clippy, or parity failures to root causes instead of patching symptoms."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: principle-sequence-verifiable-units
-        when: "Break migrations into small, independently verifiable and reversible waves."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: principle-make-operations-idempotent
-        when: "Ensure data backfills, dual-writes, jobs, and rollout scripts are safely retryable."
         upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
         license: MIT
         license_file: licenses/pstack-MIT.txt

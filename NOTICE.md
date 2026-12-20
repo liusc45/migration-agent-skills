@@ -66,19 +66,13 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
 - Original skill written for this repository (no upstream).
 - License: Apache License 2.0 (root LICENSE; a copy is included in `skills/paradigm-migration-planner/LICENSE`).
 
-## hexagonal-architecture, database-migrations (MIT)
+## database-migrations (MIT)
 
-- Upstream: <https://github.com/affaan-m/ECC>, path `skills/hexagonal-architecture/, skills/database-migrations/` (commit `794513ac4b188d2bca645a9e44e258c89c8ba92e`), copied unchanged
+- Upstream: <https://github.com/affaan-m/ECC>, path `skills/database-migrations/` (commit `794513ac4b188d2bca645a9e44e258c89c8ba92e`), copied unchanged
 - Copyright (c) 2026 Affaan Mustafa
 - License: MIT ([`licenses/ecc-MIT.txt`](licenses/ecc-MIT.txt))
 
-## c4-architecture (MIT)
-
-- Upstream: <https://github.com/softaworks/agent-toolkit>, path `skills/c4-architecture/` (commit `3027f20f3181758385a1bb8c022d4041dfb4de84`), copied unchanged
-- Copyright (c) 2026 Leonardo Flores
-- License: MIT ([`licenses/softaworks-agent-toolkit-MIT.txt`](licenses/softaworks-agent-toolkit-MIT.txt))
-
-## documentation-and-adrs, deprecation-and-migration, ci-cd-and-automation, api-and-interface-design (MIT)
+## deprecation-and-migration, ci-cd-and-automation (MIT)
 
 - Upstream: <https://github.com/addyosmani/agent-skills>, path `skills/<name>/` (commit `6d9652ef3c1d10676d2bd61284e66c86cd3c6b41`), copied unchanged
 - Copyright (c) 2025 Addy Osmani
@@ -124,4 +118,4 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
 
 ## Pruned skills (ideas paraphrased, no text copied)
 
-Short heuristics from the removed skills `golang-design-patterns` and `golang-modernize` (MIT, Samuel Berthe, <https://github.com/samber/cc-skills-golang>), `self-improving-agent` (MIT, Agent Playbook Contributors, <https://github.com/zhaono1/agent-playbook>), `security-threat-model` (Apache-2.0, OpenAI, <https://github.com/openai/skills>), plus `sharpen`, `reflect` and `principle-migrate-callers-then-delete-legacy-apis` (pstack, see above), were rewritten in our own words into `rust-go-design-patterns`, `go-modernize`, `correct`, `migration-security-review`, `paradigm-migration-planner` and `deprecation-and-migration`. Licenses: [`licenses/samber-cc-skills-golang-MIT.txt`](licenses/samber-cc-skills-golang-MIT.txt), [`licenses/agent-playbook-MIT.txt`](licenses/agent-playbook-MIT.txt).
+Short heuristics from the removed skills `golang-design-patterns` and `golang-modernize` (MIT, Samuel Berthe, <https://github.com/samber/cc-skills-golang>), `self-improving-agent` (MIT, Agent Playbook Contributors, <https://github.com/zhaono1/agent-playbook>), `security-threat-model` (Apache-2.0, OpenAI, <https://github.com/openai/skills>), plus `sharpen`, `reflect` and `principle-migrate-callers-then-delete-legacy-apis` (pstack, see above), were rewritten in our own words into `rust-go-design-patterns`, `go-modernize`, `correct`, `migration-security-review`, `paradigm-migration-planner` and `deprecation-and-migration`. Likewise, ideas from `hexagonal-architecture` (MIT, ECC, Affaan Mustafa), `api-and-interface-design` (MIT, Addy Osmani) and from the pstack skills `how`, `why`, `architect`, `blast-radius`, `interrogate`, `tdd` and the `principle-*` skills `prove-it-works`, `attack-the-premise`, `fix-root-causes`, `sequence-verifiable-units` and `make-operations-idempotent`, plus the unchanged third-party skills `c4-architecture` and `documentation-and-adrs` (no longer vendored), were rewritten in our own words into `rust-go-design-patterns`, `system-icd-and-rfc`, `parity-and-shadow-testing`, `modernize-backend` (including its `references/cartografia.md`), `paradigm-migration-planner` and `rust-framework-playbooks`. These skills were removed from the bundled suite; the pstack folders remain in the repository as standalone skills, and the other removed skills stay installable from their upstream repositories. Licenses: [`licenses/samber-cc-skills-golang-MIT.txt`](licenses/samber-cc-skills-golang-MIT.txt), [`licenses/agent-playbook-MIT.txt`](licenses/agent-playbook-MIT.txt).

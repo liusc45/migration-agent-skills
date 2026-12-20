@@ -33,9 +33,11 @@ A line-by-line port hides these differences until late. This skill makes them ex
 4. **Gaps need an explicit exit chosen by the user.** Never silently drop, stub, or fake a source behavior.
 5. **Mandatory plan-validation gate.** Present the plan and **wait for the user's validation** before any migration work starts. If the user asked only for a plan, stop there.
 6. **Facts vs decisions.** Find facts yourself (read code, docs, configs). Decisions about scope, behavior changes, and dropping features belong to the user.
-7. **Hard gates.** Plan items 11–13 are mandatory; the Step 7 gate fails without them.
+7. **Hard gates.** Step 7 requires the Etapa 0 package and plan items 11–13.
 
 ## Workflow
+
+Start with **Etapa 0 — Cartografía**. Reuse the router’s package in `migration-suite`. In standalone use, prepare it first using the format in Step 6.
 
 ### Step 1: Frame the migration
 
@@ -72,7 +74,13 @@ Write one concise **10–20 line ADR** per redesign (bucket 2), gap exit (bucket
 
 ### Step 6: Build the plan
 
-The plan must contain:
+Open the plan with **Etapa 0 — Cartografía** (read-only, JSONL `stage: "00-cartografia"`). Use the format in `modernize-backend/references/cartografia.md`.
+
+- **Framework detection** with version evidence from manifests, lockfiles, entry points and configuration.
+- **Code-traced coupling and cut map** with fan-in and fan-out per unit, calls, shared tables, foreign keys, cycles and shared transactions per boundary. Mark gaps `unknown — measure X`. Justify cuts or show why a modular monolith is safer or cheaper.
+- **Data contracts** per seam with table ownership, access paths, typed schemas, consistency, versioning and parity checks. Use internal contracts for a modular monolith.
+
+Then include the following items.
 
 1. Frame (Step 1) and inventory summary.
 2. **Four-bucket matrix** covering every capability.
@@ -80,17 +88,17 @@ The plan must contain:
 4. **Equivalence bar:** what "same behavior" means for this migration (exact, normalized, or intentionally different), and how it will be checked.
 5. **Gaps and proposed exits**, clearly marked as pending user decision.
 6. **"What NOT to port"** list (bucket 4) with the target feature that replaces each item.
-7. **Phases/waves in the dependency-graph order of item 11**, each ending with a concrete verification check.
+7. **Phases/waves in the dependency-graph order of item 11**, each ending with a concrete verification check. Each wave is a bracket: known-good state, one change, run the check; run it even when a tool did the edits.
 8. **Rollback per phase** and how to run source and target side by side if needed.
 9. **Risks and unknowns**, with what would resolve each.
 10. **Checkpoint policy:** by default, ask the user for go-ahead between phases; note if the user authorizes running straight through.
-11. **Static dependency graph with leaf-nodes-up wave order.** Build it from static evidence (imports, DI/container wiring, build manifests, table/FK ownership), cite each edge `[file:line]`, and order waves topologically: leaves first; a module is ported only after its dependencies are ported or bridged by an approved gap exit. Collapse cycles into one wave or break them with an ADR-approved seam. Impact ranking decides scope; the graph decides order.
-12. **Uncovered Edge Cases — Manual Testing Before Cutover:** scenario, why automation does not cover it, `[file:line]`, manual steps, expected result, owner, status. Review at minimum time zones/DST, encodings, concurrency, cron/queues, session and auth coexistence, large payloads, third-party callbacks, environment-specific config, legacy data quirks, rounding, and timeout/failure paths. "None" must list the categories reviewed. Every row must be `passed` or user-accepted before cutover.
+11. **Static dependency graph with leaf-nodes-up wave order.** Derive it from the Etapa 0 edge list without re-tracing; cite each edge `[file:line]` (imports, DI/container wiring, build manifests, table/FK ownership). Order cut units first, then modules inside each unit, topologically: leaves first; a module is ported only after its dependencies are ported or bridged by an approved gap exit. Collapse cycles into one wave or break them with an ADR-approved seam. Impact ranking decides scope; the graph decides order.
+12. **Uncovered Edge Cases — Manual Testing Before Cutover:** scenario, why automation does not cover it, `[file:line]`, manual steps, expected result, owner, status. Review at minimum time zones/DST, encodings, concurrency, cron/queues, session and auth coexistence, large payloads, third-party callbacks, environment-specific config, legacy data quirks, rounding, and timeout/failure paths, plus cross-service consistency, partial failure and contract version skew for every cut or bridgeable seam. "None" must list the categories reviewed. Every row must be `passed` or user-accepted before cutover.
 13. **JSONL stage log.** One JSON object per line with exactly `stage`, `file`, `line`, `error_type`, `status`, `detail` (`null` for inapplicable `file`/`line`, `error_type: "none"` on passes, `status` one of `pass|fail|fixed|blocked|skipped|manual`), ending with a summary line. Print as a fenced `jsonl` block in chat before approval; append to `migration_log.jsonl` after. Unresolved `fail`/`blocked` lines mean the stage is not complete.
 
 ### Step 7: Plan-validation gate (mandatory)
 
-In `migration-suite`, return the draft to the router for its single approval gate. Standalone, present the plan, including the wave order and the edge-case list, to the user and **stop**. Ask explicitly for validation, including a decision on every bucket 3 gap exit and bucket 4 removal. Do not start migration work before the user validates. After validation, record the approval: date, approved plan version, approved scope, target, wave owners, approved gap exits and removals, and checkpoint policy. If scope changes later, update the record and ask again.
+In `migration-suite`, return the draft to the router for its single approval gate. Standalone, present the plan, including the Etapa 0 package, the wave order and the edge-case list, to the user and **stop**. Ask explicitly for validation, including a decision on every bucket 3 gap exit and bucket 4 removal. Do not start migration work before the user validates. After validation, record the approval: date, approved plan version, approved scope, target, wave owners, approved gap exits and removals, and checkpoint policy. If scope, ownership, the cut map or contracts change later, update the record and ask again.
 
 ### Step 8: Handoff
 

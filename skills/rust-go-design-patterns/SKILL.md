@@ -95,7 +95,7 @@ Each row is normally bucket 2 (idiomatic redesign). Keep the observable behavior
 - [ ] Concurrency has ownership, limits and cancellation (context in Go; tasks/channels in Rust).
 - [ ] Every redesign from the anti-pattern table has an ADR and a parity check.
 - [ ] Go: no `init()` side effects or package-level mutable state; every external call has a timeout and every closeable resource is deferred-closed at acquisition.
-- [ ] Architecture is the smallest that fits (flat for small services); domain code has no framework imports and validates at boundaries. Ask the user before imposing clean/hexagonal/DDD layering.
+- [ ] Architecture is the smallest that fits (flat for small services); domain code has no framework imports and validates at boundaries. Ask the user before imposing clean/hexagonal/DDD layering. Ports & Adapters only when Etapa 0 shows domain logic entangled across ≥2 delivery/storage adapters and an ADR approves; ports are domain-owned traits, adapters sit at the edge, no framework types cross a port.
 - [ ] `unsafe` (Rust) appears only in approved, isolated FFI glue with `// SAFETY:` comments.
 
 ## References

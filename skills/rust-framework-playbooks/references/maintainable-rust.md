@@ -57,3 +57,4 @@ Before marking any migration wave or Day-2 PR complete, verify every line:
 - [ ] Exact decimal/integer types for money, taxes, and financial rounding — never `f32`/`f64`.
 - [ ] Inline comments explain *why* (zero syntax narration); non-obvious choices recorded in `DECISIONS.md` (or existing repo ADR directory).
 - [ ] Zero secrets, hardcoded tokens, or environment-specific paths in code or tests.
+- [ ] Day-2 bug fix: the failing regression test was written first and confirmed to fail for the intended reason.

@@ -8,6 +8,8 @@ Checks:
   3. skills/migration-suite/SKILL.md <= 200 lines and zero nested SKILL.md under references/.
   4. No broken or escaping relative links inside own skills and skills/migration-suite/.
   5. Basic scan for secrets/tokens and personal emails across tracked files and migration-suite.
+  6. Hard-gate markers, Etapa 0 — Cartografía markers, Spanish prompt starting with Etapa 0,
+     and the pruned-skill guard (removed skills must not return to the manifest or router).
 Exit code 0 = all checks pass.
 """
 import re
@@ -226,6 +228,24 @@ SAFEGUARD_MARKERS = ["dependency graph", "leaf", "jsonl", "uncovered edge cases"
     f"`{f}`" for f in ("stage", "file", "line", "error_type", "status", "detail")
 ]
 
+CARTOGRAFIA_REF = "skills/modernize-backend/references/cartografia.md"
+CARTOGRAFIA_MARKERS = ["cartograf", "00-cartografia", "cut map", "data contract", "framework detection"]
+CARTOGRAFIA_REF_MARKERS = CARTOGRAFIA_MARKERS + [
+    "afferent", "efferent", "shared tables", "circular", "shared transactions",
+    "modular monolith", "single owner", "mermaid", "unknown — measure", "[file:line]",
+]
+README_ES_MARKERS = ["etapa 0", "cartografía", "detección de framework", "mapa de cortes",
+                     "contratos de datos", "monolito modular", "00-cartografia"]
+PRUNED_FROM_SUITE = [
+    "how", "why", "architect", "hexagonal-architecture", "c4-architecture",
+    "documentation-and-adrs", "api-and-interface-design", "blast-radius", "interrogate",
+    "principle-prove-it-works", "tdd", "principle-attack-the-premise",
+    "principle-fix-root-causes", "principle-sequence-verifiable-units",
+    "principle-make-operations-idempotent",
+]
+ROUTER = "skills/migration-suite/SKILL.md"
+ROUTER_CARTOGRAFIA_LINK = "references/01-planning/modernize-backend/references/cartografia.md"
+
 
 def check_safeguards():
     for rel in SAFEGUARD_FILES:
@@ -233,9 +253,47 @@ def check_safeguards():
         for marker in SAFEGUARD_MARKERS:
             if marker not in text:
                 errors.append(f"{rel}: hard-gate marker missing ({marker})")
+        for marker in CARTOGRAFIA_MARKERS:
+            if marker not in text:
+                errors.append(f"{rel}: Etapa 0 marker missing ({marker})")
         if rel == "README.md" and "casos límite" not in text:
             errors.append(f"{rel}: Spanish prompt missing 'Casos límite'")
-    print("safeguards: hard-gate markers checked")
+
+    ref = ROOT / CARTOGRAFIA_REF
+    if not ref.is_file():
+        errors.append(f"{CARTOGRAFIA_REF}: missing")
+    else:
+        ref_text = ref.read_text(encoding="utf-8").lower()
+        for marker in CARTOGRAFIA_REF_MARKERS:
+            if marker not in ref_text:
+                errors.append(f"{CARTOGRAFIA_REF}: Etapa 0 reference marker missing ({marker})")
+
+    router = (ROOT / ROUTER).read_text(encoding="utf-8")
+    if ROUTER_CARTOGRAFIA_LINK not in router:
+        errors.append(f"{ROUTER}: must link {ROUTER_CARTOGRAFIA_LINK}")
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    m = re.search(r"```text\n(.*?)```", readme, flags=re.S)
+    if not m:
+        errors.append("README.md: Spanish prompt block (```text) not found")
+    else:
+        block = m.group(1).lower()
+        for marker in README_ES_MARKERS:
+            if marker not in block:
+                errors.append(f"README.md: Spanish prompt missing Etapa 0 marker ({marker})")
+        first_item = block.find("\n0. etapa 0")
+        item_one = block.find("\n1. ")
+        if first_item == -1 or (item_one != -1 and first_item > item_one):
+            errors.append("README.md: Spanish prompt must start with item '0. Etapa 0'")
+
+    manifest = (ROOT / "suite.manifest.yaml").read_text(encoding="utf-8")
+    names = set(re.findall(r"^\s*- name:\s*(\S+)", manifest, flags=re.M))
+    for name in PRUNED_FROM_SUITE:
+        if name in names:
+            errors.append(f"suite.manifest.yaml: pruned skill re-added ({name})")
+        if f"/{name}/PLAYBOOK.md" in router:
+            errors.append(f"{ROUTER}: routes to pruned skill ({name})")
+    print("safeguards: hard-gate and Etapa 0 markers checked")
 
 
 def main():

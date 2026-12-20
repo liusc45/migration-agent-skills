@@ -28,13 +28,15 @@ Parity thresholds and accepted behavior changes belong to the user. Propose them
 4. **Intentional differences are approved, not normalized away.** A changed behavior goes to the approved-differences list with the user's decision.
 5. **Numeric criteria.** Parity is a measured rate against a threshold, not a feeling.
 6. **Shadow traffic never causes side effects** in the new system toward real users or external services.
+7. **Independent proof.** A reviewer that did not write the port tries to break it; a finding counts only with the command and its output. Proxies such as file times, self-reports or 'it compiles' do not count; when a check fails, suspect the observation method first.
 
 ## Workflow
 
 ### Step 1: Define the parity scope
 
-- Units and interfaces to compare (from the ICD if one exists).
+- Select units and interfaces from the **Etapa 0 — Cartografía** cut map and data contracts (`stage: "00-cartografia"`) or their corresponding ICD entries.
 - Inputs: recorded production traffic (redacted), replayed logs, generated cases, existing tests, edge cases (empty, max size, invalid, concurrent).
+- Environment: pin the versions in the framework detection table for golden-master capture. Require the parity check in each seam’s data contract to pass.
 - Outputs and side effects to compare: responses, DB writes, queue messages, emails/notifications (captured, not sent), files, logs that are part of the contract.
 - Approved behavior changes from the migration plan or ADRs.
 - Port order: take the plan's static dependency graph and capture/compare units leaf-nodes-up. If the plan has no graph, stop and request it.
@@ -81,7 +83,7 @@ Use only when authorized and isolated. Otherwise replay synthetic fixtures and r
 
 ### Step 6: Numeric exit criteria
 
-Agree thresholds with the user before running. Every stage requires the graph, the updated edge-case section and a JSONL log with no unresolved `fail` or `blocked` entries. Missing or failing required checks halt advancement. Before cutover every manual case must pass or receive explicit user acceptance. These gates apply regardless of the example thresholds below.
+Agree thresholds with the user before running. Every stage requires the graph, the updated edge-case section and a JSONL log with no unresolved `fail` or `blocked` entries. Missing or failing required checks halt advancement. Before cutover every manual case must pass or receive explicit user acceptance. These gates apply regardless of the example thresholds below. Name the one fact the cutover is safe because of and prove it with a run.
 
 | Metric | Threshold |
 | :-- | :-- |

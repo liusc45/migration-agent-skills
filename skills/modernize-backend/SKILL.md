@@ -24,25 +24,26 @@ Act as a skeptical systems architect, performance engineer, and migration lead. 
 2. **Mandatory Challenge stage.** After the baseline and **before any recommendation or implementation**, complete [Stage Challenge](#stage-challenge-devils-advocate). Do not skip it because the user asked to "just migrate to Rust." Present the write-up to the user and wait if they need to decide.
 3. **Measured evidence only.** Verdicts need measurements (or an explicit "unknown — measure X" that is then measured). Do not justify a rewrite with generic claims.
 4. **Per-component decisions.** Use the matrix in [references/decision_matrix.md](references/decision_matrix.md). For every verdict, list the strongest counter-argument.
-5. **Bounded self-heal (max 5).** On test, clippy, or A/B parity failure: log it, fix the root cause, re-test, at most **5** iterations (or 15 minutes per phase). Then stop, log the gap as `blocked`, and return to the user; an unresolved failure never counts as done.
+5. **Bounded self-heal (max 5).** On test, clippy, or A/B parity failure: log it, fix the root cause, re-test, at most **5** iterations (or 15 minutes per phase). Then stop, log the gap as `blocked`, and return to the user; an unresolved failure never counts as done. When two fixes sharing one premise fail the same gate, write the premise down and test it before a third fix. A guard is a fix only when the state it handles is legitimate; fix the pattern, not the instance.
 6. **Rust definition of done** (only for components actually rewritten in Rust): `#![forbid(unsafe_code)]` by default; the only exception is minimal, isolated `unsafe` at FFI/PyO3/napi boundary glue, with a `// SAFETY:` comment and the justification recorded in an ADR approved by the user. Also `0` `cargo clippy` warnings, unit/integration/doc/`proptest` tests with `>= 95%` branch coverage as a verifiable target that is **required for pure domain logic** (FFI glue may be exempted when justified and documented), A/B parity, and PGO/LTO when it applies (or omit cleanly if `llvm-profdata` is unavailable). This rule takes precedence over upstream guidance that allows `unsafe` more broadly.
 7. **Go/no-go gate.** After parity and benchmarks, re-run Challenge with the new numbers before expanding scope or cutting over. See [Stage Go/No-Go](#stage-gono-go-re-challenge-with-results).
-8. **Plan first, validated by the user.** Stage 0 (baseline), Stage Challenge and the Stage 1 blueprint/plan must be complete and **validated by the user before any code migration**: no porting, scaffolding (`rust-anything bridge`, `app front-door`), Go implementation, `enable`, or other code changes until the user approves the blueprint. Before that approval, migration tools may only be used for read-only inventory or measurement (`rust-anything worth-it` / `profile` / `analyze`, `go-anything inventory`).
+8. **Plan first, validated by the user.** Etapa 0 — Cartografía, Stage 0 (baseline), Stage Challenge and the Stage 1 blueprint/plan must be complete and **validated by the user before any code migration**: no porting, scaffolding (`rust-anything bridge`, `app front-door`), Go implementation, `enable`, or other code changes until the user approves the blueprint. Before that approval, migration tools may only be used for read-only inventory or measurement (`rust-anything worth-it` / `profile` / `analyze`, `go-anything inventory`).
 9. **Role and precedence.** When bundled inside `migration-suite`, **`migration-suite` is the sole 6-layer orchestrator** and this skill serves as the Layer 01 backend/desktop planning, baseline, Challenge, and Go/No-Go playbook. In standalone installs, follow this skill directly and use its Plan Validation Gate as the controlling gate over any helper skill.
 10. **Non-1:1 migrations.** When source and target differ in paradigm, classify every source capability into the four buckets defined canonically in `paradigm-migration-planner` before designing code, and get the user's approval for every gap exit.
 
 ## Hard Stage-Completion Gates (mandatory — a missing item blocks the gate)
 
-1. **Static dependency graph (leaf-nodes-up).** Before any code is ported, build a module dependency graph from static evidence (imports, DI/container wiring, build manifests, table/FK ownership), cite each edge `[file:line]`, and derive the wave order topologically: leaves (no in-scope dependencies) first; a module is ported only after its dependencies are ported or bridged by an approved gap exit. Collapse cycles into one wave or break them with an ADR-approved seam. Impact ranking decides scope; the graph decides order. A hot module with unported dependencies either pulls them into earlier waves or calls them through an approved Bucket 3 bridge.
+1. **Static dependency graph (leaf-nodes-up).** Before any code is ported, derive the module dependency graph from the Etapa 0 — Cartografía edge list ([references/cartografia.md](references/cartografia.md)); never re-trace it. Cite each edge `[file:line]` (imports, DI/container wiring, build manifests, table/FK ownership). Order cut units first, then modules inside each unit, topologically: leaves (no in-scope dependencies) first; a module is ported only after its dependencies are ported or bridged by an approved gap exit. Collapse cycles into one wave or break them with an ADR-approved seam. Impact ranking decides scope; the graph decides order. A hot module with unported dependencies either pulls them into earlier waves or calls them through an approved Bucket 3 bridge.
 2. **JSONL stage log.** Every stage emits one JSON object per line with exactly `stage`, `file`, `line`, `error_type`, `status`, `detail` — `null` for inapplicable `file`/`line`, `error_type: "none"` on passes, `status` one of `pass|fail|fixed|blocked|skipped|manual` — and ends with a summary line. Before plan approval print it as a fenced `jsonl` block in chat; after approval append to `migration_log.jsonl`. No log, or unresolved `fail`/`blocked` lines, means the stage is not complete.
-3. **Uncovered Edge Cases — Manual Testing Before Cutover.** The plan includes this section: scenario, why automation does not cover it, `[file:line]`, manual steps, expected result, owner, status. Review at minimum time zones/DST, encodings, concurrency, cron/queues, session and auth coexistence, large payloads, third-party callbacks, environment-specific config, legacy data quirks, rounding, and timeout/failure paths. "None" must list the categories reviewed. Every row must be `passed` or explicitly accepted by the user before cutover.
+3. **Uncovered Edge Cases — Manual Testing Before Cutover.** The plan includes this section: scenario, why automation does not cover it, `[file:line]`, manual steps, expected result, owner, status. Review at minimum time zones/DST, encodings, concurrency, cron/queues, session and auth coexistence, large payloads, third-party callbacks, environment-specific config, legacy data quirks, rounding, and timeout/failure paths, plus cross-service consistency, partial failure and contract version skew for every cut or bridgeable seam. "None" must list the categories reviewed. Every row must be `passed` or explicitly accepted by the user before cutover.
 
 The JSONL log complements `telemetry.py`; it does not replace it.
 
 ## Workflow Checklist
 
 ```markdown
-- [ ] Stage 0: Acquire repo, init telemetry, check CLI prerequisites (`rust-anything --version`, `go-anything version`), confirm build/run commands, capture baseline (RSS, CPU, RPS, p50/p95/p99)
+- [ ] Etapa 0 — Cartografía (read-only, before Stage 0): framework detection table, coupling metrics, cut map or modular-monolith proof, data contracts per seam, JSONL stage "00-cartografia"
+- [ ] Stage 0: Confirm the acquired checkout, initialize telemetry, check CLI prerequisites (`rust-anything --version`, `go-anything version`), confirm build/run commands, capture baseline (RSS, CPU, RPS, p50/p95/p99)
 - [ ] Stage Challenge: Answer the devil's-advocate questions with evidence; work the cost model; present before recommending
 - [ ] Stage 1: Evidence-Based Architecture Diagnosis table, Impact-Driven Prioritization table, audit, log opportunities and latent bugs, score the decision matrix, classify every capability in the four-bucket matrix (direct / redesign / gap / target-native), write ADRs, write the blueprint (verdict per component), including the `rust-anything analyze` / `go-anything inventory` unit map and every item in [Required blueprint contents](#required-blueprint-contents), static dependency graph with leaf-nodes-up wave order, and the uncovered-edge-cases section
 - [ ] Plan validation: present the blueprint to the user and **wait for approval** before any code migration
@@ -54,13 +55,19 @@ The JSONL log complements `telemetry.py`; it does not replace it.
 - [ ] Report: `modernization_report.md` and, when a Rust port was measured, `migration_infographic.html`
 ```
 
-Detailed recipes: [references/challenge.md](references/challenge.md), [references/decision_matrix.md](references/decision_matrix.md), [references/stacks.md](references/stacks.md), [references/web_backend.md](references/web_backend.md), [references/security_review.md](references/security_review.md), [references/observability_rollout.md](references/observability_rollout.md), [references/cost_model.md](references/cost_model.md), [references/examples.md](references/examples.md), [references/anti_patterns.md](references/anti_patterns.md), [references/pos_checklist.md](references/pos_checklist.md), [references/pgo_and_telemetry_guide.md](references/pgo_and_telemetry_guide.md).
+Detailed recipes: [references/cartografia.md](references/cartografia.md), [references/challenge.md](references/challenge.md), [references/decision_matrix.md](references/decision_matrix.md), [references/stacks.md](references/stacks.md), [references/web_backend.md](references/web_backend.md), [references/security_review.md](references/security_review.md), [references/observability_rollout.md](references/observability_rollout.md), [references/cost_model.md](references/cost_model.md), [references/examples.md](references/examples.md), [references/anti_patterns.md](references/anti_patterns.md), [references/pos_checklist.md](references/pos_checklist.md), [references/pgo_and_telemetry_guide.md](references/pgo_and_telemetry_guide.md).
+
+--------------------------------------------------------------------------------
+
+## Etapa 0 — Cartografía (read-only, runs before Stage 0)
+
+Once the checkout is available, follow [the Cartografía contract](references/cartografia.md) before confirming commands or measuring the baseline. Log the framework detection table, traced coupling metrics, cut map or modular-monolith justification, and data contracts per seam under `stage: "00-cartografia"`. Reuse this evidence for diagnosis, dependency ordering and manual edge cases.
 
 --------------------------------------------------------------------------------
 
 ## Stage 0: Acquisition, Confirmation & Baseline
 
-Resolve `{codebase_path}` or `{github_url}`, detect `{legacy_language}` / framework from manifests (`pyproject.toml`, `requirements.txt`, `manage.py`, `Cargo.toml`, `go.mod`, `package.json`, `CMakeLists.txt`, …), and init telemetry:
+Confirm the checkout for `{codebase_path}` or `{github_url}`, take `{legacy_language}` and framework from the Etapa 0 framework detection table (do not re-detect), and initialize telemetry:
 
 ```bash
 python3 "{skill_dir}/scripts/telemetry.py" init \
@@ -103,7 +110,7 @@ If a cheap instrumentation pass is available (slow-query log, `EXPLAIN`, N+1 det
 
 ### Evidence-Based Architecture Diagnosis (Mandatory Before Challenge)
 
-Never label an architecture by guess or propose an architectural rewrite by fashion. Inspect the actual codebase and fill every row of this table before Stage Challenge:
+Never label an architecture by guess or propose an architectural rewrite by fashion. Complete every row from Etapa 0 evidence before Stage Challenge. The *Transaction & table boundaries* and *Coupling hotspots* rows cite the coupling metrics tables.
 
 | Dimension | Observed Pattern | Exact `[file:line]` Citations (`>= 2`) | Causes Measured Bottleneck? (`Yes`/`No` + metric link) |
 | --- | --- | --- | --- |
@@ -181,11 +188,11 @@ Before designing code, classify **every** source capability into the four bucket
 
 ### Required blueprint contents
 
-The blueprint must include, or mark "not applicable" with a reason: the four-bucket matrix; ADRs plus domain contracts and boundaries; numeric go/no-go thresholds set in advance; the equivalence bar (backed by `rust-anything obligations` or `go-anything` manifests); rollback and kill switches per phase; an explicit comparison per component of Rust vs Go vs optimize vs do nothing; end state per unit (`replace` / `bindings` / `scaffold`); static module dependency graph with leaf-nodes-up wave order; the Uncovered Edge Cases — Manual Testing Before Cutover section; JSONL stage log location; dependency map and FFI, database, auth and observability concerns; phased roadmap where each phase ends with a concrete check; checkpoint policy between phases (default: ask the user for go-ahead between phases/waves unless the user authorizes running straight through); budget; and, after approval, the approval record.
+The blueprint must include, or mark "not applicable" with a reason: the Etapa 0 package (framework detection table, coupling metrics, cut map, data contracts); the four-bucket matrix; ADRs plus domain contracts and boundaries; numeric go/no-go thresholds set in advance; the equivalence bar (backed by `rust-anything obligations` or `go-anything` manifests); rollback and kill switches per phase; an explicit comparison per component of Rust vs Go vs optimize vs do nothing; end state per unit (`replace` / `bindings` / `scaffold`); static module dependency graph with leaf-nodes-up wave order; the Uncovered Edge Cases — Manual Testing Before Cutover section; JSONL stage log location; dependency map and FFI, database, auth and observability concerns; phased roadmap where each phase ends with a concrete check; checkpoint policy between phases (default: ask the user for go-ahead between phases/waves unless the user authorizes running straight through); budget; and, after approval, the approval record.
 
-**Plan validation gate (mandatory).** Present the blueprint to the user — audit, component map, verdict per component with its strongest counter-argument, the four-bucket matrix and proposed gap exits, ADRs, target architecture, test/parity plan, benchmark plan, phased roadmap, required blueprint contents above, and the `rust-anything analyze` / `go-anything inventory` unit map when relevant. **Do not start Stage 2 until the user validates the plan.** If the user asked for a plan only, stop after the blueprint. Otherwise continue to Stage 2 only after approval.
+**Plan validation gate (mandatory).** Present the blueprint to the user — the Etapa 0 package first, audit, component map, verdict per component with its strongest counter-argument, the four-bucket matrix and proposed gap exits, ADRs, target architecture, test/parity plan, benchmark plan, phased roadmap, required blueprint contents above, and the `rust-anything analyze` / `go-anything inventory` unit map when relevant. **Do not start Stage 2 until the user validates the plan.** If the user asked for a plan only, stop after the blueprint. Otherwise continue to Stage 2 only after approval.
 
-To design the target architecture and assess its impact, use [`architect`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/architect/SKILL.md) and repository caller traces (reserve `blast-radius` for Layer 04); to understand existing code first, use [`how`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/how/SKILL.md) and [`why`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/why/SKILL.md). Record design decisions as ADRs in `DECISIONS.md`.
+Derive target boundaries from the cut map and data contracts. Follow the repository’s ADR convention or, if none exists, use concise 10–20 line ADRs in `DECISIONS.md`.
 
 --------------------------------------------------------------------------------
 
@@ -213,7 +220,7 @@ Apply these on any port, and always on PHP / Laravel / CodeIgniter -> Rust:
 
 - **Build the parity judge first.** Before translating modules, set up a harness that drives both old and new code **only through the public surface** (HTTP, CLI, files, IPC, queue payloads) and never imports legacy internals. Confirm it passes on the original and fails on deliberately broken code; it is the exit condition for every phase.
 - **Freeze the translation rulebook during execution.** Once the user approves the blueprint and its mapping rules (four-bucket matrix, ADRs, contract decisions), treat those rules as read-only while units are ported. A rule change pauses the loop, is recorded as an ADR (or blueprint revision), and is approved by the user before porting resumes; if the same failure keeps recurring, fix the rule instead of patching instances.
-- **Review independently before cutover.** The agent or context that wrote a port does not sign it off. Run a separate adversarial review [`interrogate`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/interrogate/SKILL.md), parity and shadow checks [`parity-and-shadow-testing`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/parity-and-shadow-testing/SKILL.md) and the mandatory [`migration-security-review`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/migration-security-review/SKILL.md) gate before Go/No-Go and cutover.
+- **Review independently before cutover.** The agent or context that wrote a port does not sign it off. Run a separate adversarial review (the reviewer did not write the port; only findings reproduced by a run count), parity and shadow checks [`parity-and-shadow-testing`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/parity-and-shadow-testing/SKILL.md) and the mandatory [`migration-security-review`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/migration-security-review/SKILL.md) gate before Go/No-Go and cutover.
 
 ### Maintainable Code, Clean Docs & Compiler Ground Truth (Mandatory)
 
@@ -256,9 +263,9 @@ Log with `log-go-nogo`. If the numbers do not support continuing, say so and sto
 
 --------------------------------------------------------------------------------
 
-### pstack review
+### Pre-done review
 
-Before declaring a port done, run the pstack adversarial review [`interrogate`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/interrogate/SKILL.md) on the diff when available, check measured numbers against [`benchmark-checklist`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/benchmark-checklist/SKILL.md), and apply [`principle-prove-it-works`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/principle-prove-it-works/SKILL.md): show real output (gate results, parity diffs, benchmark numbers), not a claim that it works.
+Before declaring a port done, check measured numbers against [`benchmark-checklist`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/benchmark-checklist/SKILL.md) and show real output (gate results, parity diffs, benchmark numbers), not a claim that it works.
 
 ## Cutover to Production
 
@@ -287,11 +294,11 @@ Give the user a short executive summary: verdicts, measured before/after, paybac
 
 Inside `migration-suite`, **`migration-suite/SKILL.md` is the sole 6-layer orchestrator** and owns routing across:
 
-- `01-planning`: `modernize-backend` (this skill), `spring-boot-to-rust`, `codeigniter-to-rust`, `paradigm-migration-planner`, `how`, `why`
-- `02-architecture-and-data`: `architect`, `c4-architecture`, `system-icd-and-rfc`, `database-migrations`, `deprecation-and-migration`, `working-with-legacy-code`, `rust-go-design-patterns`, plus gated `hexagonal-architecture`, `documentation-and-adrs`, and `api-and-interface-design`
+- `01-planning`: `modernize-backend` (this skill, owns the Etapa 0 — Cartografía contract), `spring-boot-to-rust`, `codeigniter-to-rust`, `paradigm-migration-planner`
+- `02-architecture-and-data`: `system-icd-and-rfc`, `database-migrations`, `deprecation-and-migration`, `working-with-legacy-code`, `rust-go-design-patterns`
 - `03-executors` *(LOCKED until approval)*: `rust-anything`, `migrate-to-rust`, `go-anything`, `go-modernize`, `go-test-quality`, `go-ci`, `ci-cd-and-automation`
-- `04-verification-and-security`: `parity-and-shadow-testing`, `migration-security-review`, `security-audit`, `interrogate`, `blast-radius`, `contract-testing`, `benchmark-checklist`, `tdd`, `principle-prove-it-works`
-- `05-learning-and-principles`: `postmortem-writing`, `correct`, and core migration principles
+- `04-verification-and-security`: `parity-and-shadow-testing`, `migration-security-review`, `security-audit`, `contract-testing`, `benchmark-checklist`
+- `05-learning-and-principles`: `postmortem-writing`, `correct`
 - `06-post-migration`: `rust-framework-playbooks` (framework vertical slices + `maintainable-rust.md` compiler gate)
 
 **Precedence.** The Plan Validation Gate always wins over executor auto-porting (`go-anything` full-app flow, `rust-anything go`/`bridge`), broader `unsafe` defaults (`migrate-to-rust`), and autonomous "proceed without asking" instructions. Before approval, executors may only run read-only inventory or measurement (`rust-anything worth-it`/`profile`/`analyze`, `go-anything inventory`).
@@ -305,6 +312,7 @@ Inside `migration-suite`, **`migration-suite/SKILL.md` is the sole 6-layer orche
 ## Bundled Resources
 
 - [`scripts/telemetry.py`](scripts/telemetry.py) — telemetry CLI (extended from Google's script), including `cost-estimate`
+- [references/cartografia.md](references/cartografia.md) — Etapa 0 — Cartografía contract (framework detection, coupling metrics, cut map, data contracts)
 - [references/challenge.md](references/challenge.md) — Challenge and go/no-go protocol
 - [references/framework_selector.md](references/framework_selector.md) — concrete target framework selector and mandatory counter-proposal template (SaaS, high-throughput API/proxy, hot-path FFI vs sidecar, CLIs, data/workers, desktop apps with WebView (Tauri v2, Wails, Dioxus) or native/GPU Rust GUI (egui, iced, Slint, GPUI), plus Rust backend, data-layer, web UI, TUI, mobile shared-core, and games options).
 - [references/laravel_migration.md](references/laravel_migration.md) — complete Laravel (PHP) <-> Go / Rust migration playbook (optimize in place with Octane/FrankenPHP, strangler-fig, full rewrite, and non-1:1 concept mapping).

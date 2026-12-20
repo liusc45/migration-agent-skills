@@ -16,7 +16,9 @@ license: Apache-2.0
 
 Micro-design (types, function signatures, modules) is not enough for a migration. Systems also change at their **boundaries**: APIs, events, queues, database schemas shared by old and new code, proxies, FFI calls, and third-party integrations. This skill writes those boundaries down as an **ICD** and records the architecture decision as an **RFC** that the user approves before implementation.
 
-This skill produces documents. It does not implement, deploy, or change infrastructure. Architecture approval belongs to the user and follows the migration plan's validation gate.
+This skill produces documents. It does not implement, deploy, or change infrastructure. The user approves the architecture as part of the migration plan.
+
+> **Inside `migration-suite`** the router owns the single approval gate. ICD and RFC drafts are sections of that plan; Step 5 does not open a second gate.
 
 ## When to use
 
@@ -28,6 +30,8 @@ This skill produces documents. It does not implement, deploy, or change infrastr
 ## Workflow
 
 ### Step 1: Map the boundaries
+
+Use the **Etapa 0 — Cartografía** cut map. Draft one ICD entry (`IF-<n>`) per seam data contract and retain its seam ID (`S<n>`) for traceability.
 
 1. List every interface the system exposes or consumes: HTTP/REST, gRPC, GraphQL, message queues/topics, webhooks, files/batch, database tables shared across components, CLI, FFI.
 2. For each, identify producer, consumer(s), owner, and whether it changes during the migration.
@@ -45,7 +49,7 @@ Use the template in [references/templates.md](references/templates.md). Each int
 - protocol and transport: HTTP/1.1, HTTP/2, gRPC, AMQP, Kafka, files; encoding; authentication;
 - request and response schemas with types, required/optional, defaults, units, formats;
 - error model: error codes, payload shape, retryability;
-- semantics: idempotency, ordering, delivery guarantees, pagination, partial failure;
+- semantics: idempotency, ordering, delivery guarantees, pagination, partial failure. Store the Idempotency-Key atomically with the side effect; use cursor pagination for unbounded lists; keep changes additive-only within a version;
 - limits: timeouts, retries and backoff, rate limits, payload size, concurrency;
 - compatibility: versioning scheme, deprecation policy, which old/new combinations must work;
 - SLAs/SLOs: latency percentiles, availability, throughput, data freshness;
