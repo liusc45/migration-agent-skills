@@ -109,6 +109,7 @@ def check_links():
     own = [
         "migration-suite",
         "modernize-backend",
+        "codeigniter-to-rust",
         "paradigm-migration-planner",
         "rust-go-design-patterns",
         "system-icd-and-rfc",

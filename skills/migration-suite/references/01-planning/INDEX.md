@@ -5,6 +5,7 @@ Measure baselines, challenge the premise, select concrete target frameworks with
 | Playbook | When to open |
 | --- | --- |
 | [modernize-backend](modernize-backend/PLAYBOOK.md) | Backend modernization baseline, Challenge stage, Framework Selector + Counter-Proposal, Laravel <-> Go/Rust playbook, PHP / Laravel / CodeIgniter -> Rust playbook, desktop app migration playbook (Tauri v2, Wails, native Rust GUI), cost model, go/no-go gate. |
+| [codeigniter-to-rust](codeigniter-to-rust/PLAYBOOK.md) | CodeIgniter 3 or 4 (PHP) -> Rust: CI version detection (never mixing CI3 and CI4), baseline and public-surface parity judge, Axum + SQLx + Tower vs Loco.rs vs optimize in place, four-bucket plan and user gate, strangler-fig coexistence of sessions/CSRF/DB, security and Go/No-Go cutover. |
 | [paradigm-migration-planner](paradigm-migration-planner/PLAYBOOK.md) | Any non-1:1 migration (languages, frameworks, platforms, data stores): 4-bucket classification, gap exits, ADRs, plan-validation gate. |
 | [how](how/PLAYBOOK.md) | Trace how an existing legacy system actually works end-to-end before planning changes. |
 | [why](why/PLAYBOOK.md) | Understand historical design reasons behind legacy code before removing or redesigning it. |

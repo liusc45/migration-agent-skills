@@ -28,6 +28,11 @@ layers:
         upstream: "Derivative of google/skills migrate-to-rust (Apache-2.0)"
         license: Apache-2.0
         license_file: LICENSE
+      - name: codeigniter-to-rust
+        when: "CodeIgniter 3 or 4 (PHP) -> Rust: CI version detection (never mixing CI3 and CI4), baseline and public-surface parity judge, Axum + SQLx + Tower vs Loco.rs vs optimize in place, four-bucket plan and user gate, strangler-fig coexistence of sessions/CSRF/DB, security and Go/No-Go cutover."
+        upstream: "Original to this repository (CI3/CI4 structure informed by yasserstudio/codeigniter-skills, MIT; no files copied)"
+        license: MIT
+        license_file: LICENSE
       - name: paradigm-migration-planner
         when: "Any non-1:1 migration (languages, frameworks, platforms, data stores): 4-bucket classification, gap exits, ADRs, plan-validation gate."
         upstream: "Original to this repository"

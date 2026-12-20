@@ -16,6 +16,7 @@ To allow `npx skills add --skill migration-suite` to install a single skill with
 | Layer | Skill | License | Upstream / Copyright |
 | --- | --- | --- | --- |
 | `01-planning` | `modernize-backend` | [Apache-2.0](LICENSE) | Derivative of google/skills migrate-to-rust (Apache-2.0) |
+| `01-planning` | `codeigniter-to-rust` | [MIT](LICENSE) | Original to this repository (CI3/CI4 structure informed by yasserstudio/codeigniter-skills, MIT; no files copied) |
 | `01-planning` | `paradigm-migration-planner` | [Apache-2.0](LICENSE) | Original to this repository |
 | `01-planning` | `how` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
 | `01-planning` | `why` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |

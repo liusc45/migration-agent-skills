@@ -16,6 +16,10 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
   - <https://github.com/erikwang2013/coding-to-rust>, skill `php-to-rust` (no license published): general ideas only (request-scoped vs long-lived runtime, incremental migration order). No text was copied.
   - <https://github.com/anthropics/code-migration-kit-with-claude-code> (Apache License 2.0, Copyright 2026 Anthropic, PBC): high-level process ideas only (public-surface parity judge, frozen rulebook during loops, separate adversarial reviewers), summarized in `skills/modernize-backend/SKILL.md`. No text was copied.
 
+## codeigniter-to-rust (MIT frontmatter; repository content under Apache-2.0)
+
+- `skills/codeigniter-to-rust/` is original documentation written for this repository. Its CI3/CI4 structure (strict version separation, version markers, topic coverage such as HMVC, hooks, filters, entities, Shield and Spark commands) was informed by <https://github.com/yasserstudio/codeigniter-skills> (MIT, Copyright (c) 2026 yasserstudio). No files or text from that project were copied.
+
 ## rust-anything (MIT)
 
 - Upstream: <https://github.com/erkamyaman/rust-anything>, path `skills/rust-anything/`

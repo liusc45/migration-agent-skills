@@ -12,11 +12,11 @@ Curated agent skills for modernizing backends and migrating them to **Rust** or 
 npx skills add liusc45/migration-agent-skills --skill migration-suite
 ```
 
-`migration-suite` is a single, self-contained skill deterministically generated from `skills/` via `suite.manifest.yaml` and `python3 scripts/build_suite.py`. It bundles 43 curated migration playbooks across 5 progressive-loading layers (with nested `SKILL.md` renamed to `PLAYBOOK.md` so only **1 skill** is registered), its own `NOTICE.md` and `licenses/`, a **Framework Selector + Mandatory Counter-Proposal**, full **Laravel (PHP) <-> Go / Rust** migration routes, and a strict **plan-first gate** that locks `03-executors/` until the user approves the plan.
+`migration-suite` is a single, self-contained skill deterministically generated from `skills/` via `suite.manifest.yaml` and `python3 scripts/build_suite.py`. It bundles 44 curated migration playbooks across 5 progressive-loading layers (with nested `SKILL.md` renamed to `PLAYBOOK.md` so only **1 skill** is registered), its own `NOTICE.md` and `licenses/`, a **Framework Selector + Mandatory Counter-Proposal**, full **Laravel (PHP) <-> Go / Rust** migration routes, and a strict **plan-first gate** that locks `03-executors/` until the user approves the plan.
 
 | Suite Layer | Folder | Contents |
 | :-- | :-- | :-- |
-| **01. Planning & Challenge** | `references/01-planning/` | `modernize-backend` (incl. `framework_selector.md`, `laravel_migration.md`, `php_to_rust_migration.md` & `desktop_migration.md`), `paradigm-migration-planner`, `how`, `why`, `interrogate`, `sharpen` |
+| **01. Planning & Challenge** | `references/01-planning/` | `modernize-backend` (incl. `framework_selector.md`, `laravel_migration.md`, `php_to_rust_migration.md` & `desktop_migration.md`), `codeigniter-to-rust`, `paradigm-migration-planner`, `how`, `why`, `interrogate`, `sharpen` |
 | **02. Architecture & Data** | `references/02-architecture-and-data/` | `architect`, `hexagonal-architecture`, `c4-architecture`, `documentation-and-adrs`, `system-icd-and-rfc`, `api-and-interface-design`, `database-migrations`, `deprecation-and-migration`, `working-with-legacy-code`, `rust-go-design-patterns`, `golang-design-patterns` |
 | **03. Executors *(LOCKED until approval)*** | `references/03-executors/` | `migrate-to-rust`, `rust-anything`, `go-anything`, `golang-modernize`, `go-modernize`, `go-test-quality`, `go-ci`, `ci-cd-and-automation` |
 | **04. Verification & Security** | `references/04-verification-and-security/` | `blast-radius`, `parity-and-shadow-testing`, `contract-testing`, `migration-security-review`, `security-audit`, `security-threat-model`, `principle-prove-it-works`, `tdd`, `benchmark-checklist` |
@@ -93,6 +93,7 @@ When source and target differ in paradigm (e.g. Python → Rust, Jenkins → Git
 
 | Skill | What it does |
 | :-- | :-- |
+| [`codeigniter-to-rust`](skills/codeigniter-to-rust/SKILL.md) | Dedicated CodeIgniter 3 / 4 (PHP) -> Rust playbook: CI version detection that never mixes CI3 and CI4, baseline and public-surface parity judge, Axum + SQLx + Tower vs Loco.rs vs optimize in place, four-bucket plan with user gate, CI3 and CI4 mappings, strangler-fig coexistence of sessions/CSRF/DB, security audit and Go/No-Go cutover. Install: `npx skills add liusc45/migration-agent-skills --skill codeigniter-to-rust`. |
 | [`paradigm-migration-planner`](skills/paradigm-migration-planner/SKILL.md) | Plan migrations that are not 1:1 for any stack (Python → Rust, Jenkins → GitHub Actions, monolith → services): inventory capabilities, classify them into the four buckets, write ADRs, list what NOT to port, and stop at a mandatory plan-validation gate. Examples and templates in its `references/migration_examples.md`. |
 
 ### Rust
