@@ -135,3 +135,12 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
 
 - Original skills written for this repository (no upstream).
 - License: Apache License 2.0 (root LICENSE; a copy is included in each skill folder).
+
+## rust-framework-playbooks (Apache-2.0)
+
+- Original curated skill written for this repository (no upstream files copied verbatim).
+- Technical patterns and version pitfalls informed by permissive open-source upstream skills audited for MIT / Apache-2.0 compatibility:
+  - `loco-rs/loco` (Apache-2.0), `longbridge/gpui-kit` (Apache-2.0), `Mindrally/skills` (Apache-2.0), `existential-birds/beagle` (Apache-2.0), `TerminalSkills/skills` (Apache-2.0), `full-stack-skills/rust-skills` (Apache-2.0), `gamedev-skills/awesome-gamedev-agent-skills` (Apache-2.0)
+  - `nodnarbnitram/claude-code-extensions` (MIT), `bobmatnyc/claude-mpm-skills` (MIT), `pedromneto97/custom-skills` (MIT), `Nevaberry/nevaberry-plugins` (MIT), `vanillagreencom/kendex` (MIT), `gregorycarnegie/egui-agent-skills` (MIT)
+- Unlicensed upstream repos (`salvo-rs/salvo-skills`, `lassejlv/skills`, `Daiki48/dotfiles`, `blacktop/dotfiles`, `avbel/ai-skills`) were excluded from copying.
+- License: Apache License 2.0 (root `LICENSE`; a copy is included in `skills/rust-framework-playbooks/LICENSE`).

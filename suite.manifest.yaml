@@ -268,3 +268,13 @@ layers:
         upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
         license: MIT
         license_file: licenses/pstack-MIT.txt
+
+  - id: 06-post-migration
+    title: "Layer 6 — Post-Migration Implementation & Day-2 Maintenance"
+    purpose: "Maintain migrated Rust systems and ship new features cleanly using framework-specific idioms, minimal-surface design, and why-only documentation."
+    skills:
+      - name: rust-framework-playbooks
+        when: "Post-migration Rust implementation & day-2 maintenance playbooks for Axum + SQLx, Loco.rs, Actix Web, Salvo, SeaORM, Tonic, Tauri v2, GPUI, Dioxus, Slint, Iced, egui, Leptos, UniFFI, Ratatui, Clap, and Bevy, plus clean code & minimal-surface standards."
+        upstream: "Original to this repository (concepts informed by permissive MIT/Apache-2.0 upstream skills: loco-rs/loco, nodnarbnitram/claude-code-extensions, Mindrally/skills, longbridge/gpui-kit, bobmatnyc/claude-mpm-skills, existential-birds/beagle, pedromneto97/custom-skills, TerminalSkills/skills, Nevaberry/nevaberry-plugins, full-stack-skills/rust-skills, gamedev-skills/awesome-gamedev-agent-skills, vanillagreencom/kendex, gregorycarnegie/egui-agent-skills; no files copied)"
+        license: Apache-2.0
+        license_file: LICENSE

@@ -92,6 +92,18 @@ If a cheap instrumentation pass is available (slow-query log, `EXPLAIN`, N+1 det
 
 --------------------------------------------------------------------------------
 
+### Evidence-Based Architecture Diagnosis (Mandatory Before Challenge)
+
+Never label an architecture by guess or propose an architectural rewrite by fashion. Inspect the actual codebase and cite concrete `[file:line]` / module-level evidence for:
+
+1. **Module & directory boundaries:** What actually exists (monolith, layered MVC, Active Record, modular monolith, hexagonal, or microservices)?
+2. **Dependency direction:** Do domain modules import HTTP controllers, ORMs, or framework globals, or does the domain stay isolated?
+3. **Transaction & data boundaries:** Where do DB transactions start/end, and which modules share tables?
+4. **Coupling hotspots & execution model:** Circular imports, god classes, synchronous cross-service RPC chains vs async queues/workers.
+5. **Bottleneck proof:** Tie the observed architecture to measured baseline symptoms — if the current architecture is *not* the bottleneck, keep it.
+
+--------------------------------------------------------------------------------
+
 ## Stage Challenge (devil's advocate)
 
 **Mandatory. Do not recommend a rewrite, a hybrid, or even a large optimize-in-place plan until this write-up exists.** Log it (`log-challenge`) and show it to the user. Full protocol: [references/challenge.md](references/challenge.md). Watch for [references/anti_patterns.md](references/anti_patterns.md).
@@ -116,6 +128,23 @@ If Challenge concludes "do nothing" or "optimize in place first," **stop or narr
 ## Stage 1: Audit, Decision Matrix & Blueprint
 
 Start the `blueprint` bucket. Audit routes, models, jobs, signals, admin, and dependencies. Log opportunities and latent bugs (`log-opportunity`). Score each component with the decision matrix (load/hot paths, RAM/CPU, team skills, library ecosystem — **AI/ML stays in Python unless measured otherwise**, risk, time, maintainability).
+
+### Impact-Driven Prioritization (Metrics-First Scope)
+
+Before proposing a full rewrite, score every candidate component or microservice with real metrics:
+
+| Component / Service | Traffic (RPS) | p99 Latency | RAM / CPU Cost | Incident / Error Rate | Change Frequency | Migration Scope Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| *(cite measurement or `unknown — measure X`)* | | | | | | `surgical_hotpath` / `extract_service` / `keep_optimize` / `full_rewrite` / `leave_untouched` |
+
+Decide explicitly **what to migrate and what to leave alone**. Prefer surgical hot-path or high-impact service extraction over big-bang rewrites unless the numbers prove otherwise.
+
+### Pure Rust vs Equivalent Framework & Future Roadmap Gate
+
+Do not pick a target stack just to mirror legacy code 1:1. Explicitly evaluate **upcoming features and day-2 maintenance**:
+- **Pure / thin Rust (`Axum + SQLx`)** when explicit SQL, minimal abstractions, and small binary surface matter most.
+- **Batteries-included equivalent (`Loco.rs`, `Tauri v2`, `GPUI`, `Dioxus`, `Slint`, `Iced`)** when the roadmap needs CRUD generators, auth, jobs, mailers, or rich UI ergonomics to ship future features fast.
+- For post-migration implementation and day-2 feature conventions in Rust, follow [`rust-framework-playbooks`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/rust-framework-playbooks/SKILL.md).
 
 Valid verdicts:
 
@@ -173,6 +202,12 @@ Apply these on any port, and always on PHP / Laravel / CodeIgniter -> Rust:
 - **Build the parity judge first.** Before translating modules, set up a harness that drives both old and new code **only through the public surface** (HTTP, CLI, files, IPC, queue payloads) and never imports legacy internals. Confirm it passes on the original and fails on deliberately broken code; it is the exit condition for every phase.
 - **Freeze the translation rulebook during execution.** Once the user approves the blueprint and its mapping rules (four-bucket matrix, ADRs, contract decisions), treat those rules as read-only while units are ported. A rule change pauses the loop, is recorded as an ADR (or blueprint revision), and is approved by the user before porting resumes; if the same failure keeps recurring, fix the rule instead of patching instances.
 - **Review independently before cutover.** The agent or context that wrote a port does not sign it off. Run a separate adversarial review [`interrogate`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/interrogate/SKILL.md), parity and shadow checks [`parity-and-shadow-testing`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/parity-and-shadow-testing/SKILL.md) and the security gate [`security-audit`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/security-audit/SKILL.md) before Go/No-Go and cutover.
+
+### Maintainable Code & Clean Documentation Standard (Mandatory)
+
+- **Zero dead code & zero speculative wrappers:** Never ship unused helpers, single-impl traits, or boilerplate DTO/service/repository layers that add indirection without value.
+- **Minimal reader load:** Keep flat domain-first modules (`<= 400` LOC/file target) with explicit data flow so any engineer opening the repo tomorrow understands it immediately.
+- **Clean "why"-only docs + concise ADRs:** Public `///` docs state contracts, invariants, and error cases; inline `//` comments explain *why* (never narrate obvious syntax). Record non-obvious choices in short 10–20 line ADRs in `DECISIONS.md`.
 
 ### Verification crucible (`test_heal`, max 5)
 

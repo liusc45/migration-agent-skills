@@ -116,6 +116,7 @@ def check_links():
         "system-icd-and-rfc",
         "parity-and-shadow-testing",
         "migration-security-review",
+        "rust-framework-playbooks",
     ]
     for name in own:
         total += check_links_in(ROOT / "skills" / name)

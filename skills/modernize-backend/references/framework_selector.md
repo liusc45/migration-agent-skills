@@ -56,6 +56,8 @@ Evaluate each candidate against observed facts from the inventory:
 3. **Ecosystem parity:** Does the target have mature libraries for the system's critical integrations (auth/OAuth, PDF, payments, queues, observability)?
 4. **Operational surface:** Single binary + Postgres vs extra brokers, sidecars, or build toolchains.
 5. **Reversibility:** Can you ship component-by-component behind a strangler-fig boundary, or does the choice force a big-bang cutover?
+6. **Pure Rust vs equivalent framework:** Decide explicitly between thin/explicit Rust (`Axum + SQLx`) and a batteries-included equivalent (`Loco.rs`, `Tauri v2`, `GPUI`, etc.) based on source equivalence and team velocity.
+7. **Future roadmap & day-2 maintenance:** Choose the stack for the **next 12–24 months of new features** and day-2 maintainability, not just a 1:1 copy of legacy endpoints. Once approved, follow `rust-framework-playbooks` (Layer 6) for framework-specific feature-addition idioms and minimal-surface clean code.
 
 ## Mandatory Counter-Proposal Template
 

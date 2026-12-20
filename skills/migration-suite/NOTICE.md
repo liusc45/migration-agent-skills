@@ -60,6 +60,7 @@ To allow `npx skills add --skill migration-suite` to install a single skill with
 | `05-learning-and-principles` | `principle-migrate-callers-then-delete-legacy-apis` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
 | `05-learning-and-principles` | `principle-sequence-verifiable-units` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
 | `05-learning-and-principles` | `principle-make-operations-idempotent` | [MIT](licenses/pstack-MIT.txt) | cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan) |
+| `06-post-migration` | `rust-framework-playbooks` | [Apache-2.0](LICENSE) | Original to this repository (concepts informed by permissive MIT/Apache-2.0 upstream skills: loco-rs/loco, nodnarbnitram/claude-code-extensions, Mindrally/skills, longbridge/gpui-kit, bobmatnyc/claude-mpm-skills, existential-birds/beagle, pedromneto97/custom-skills, TerminalSkills/skills, Nevaberry/nevaberry-plugins, full-stack-skills/rust-skills, gamedev-skills/awesome-gamedev-agent-skills, vanillagreencom/kendex, gregorycarnegie/egui-agent-skills; no files copied) |
 
 ## Included license files
 
