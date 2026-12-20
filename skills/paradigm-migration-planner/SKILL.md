@@ -9,12 +9,12 @@ description: >-
   port". Inventories capabilities, classifies each into four buckets (direct
   equivalent, idiomatic redesign, gap without equivalent, target-native gains /
   what NOT to port), writes ADRs, and stops at a mandatory plan-validation gate
-  before any migration work.
+  before any migration work. For backend baselines and the Challenge stage use `modernize-backend`.
 ---
 
 # Paradigm Migration Planner (non-1:1 migrations, any stack)
 
-> **Coexistence note:** If `migration-suite` is also installed in this environment, delegate to `migration-suite` as the primary orchestrator to avoid trigger conflicts.
+> **Inside `migration-suite`**, contribute to the single Layer 01 plan. Return findings to the router without restarting it. Draft in chat and defer telemetry writes, ADR files, scaffolding and implementation until approval. The suite owns checkpoints and executor selection.
 
 Use this skill when a migration crosses paradigms or semantics: languages and backends (Laravel/PHP → Go or Rust, Python → Rust, Node → Go), platforms (Heroku → Kubernetes, or CI systems such as Jenkins → GitHub Actions), architectures (monolith → services), data stores (SQL → document), or frameworks. In these migrations:
 
@@ -33,6 +33,7 @@ A line-by-line port hides these differences until late. This skill makes them ex
 4. **Gaps need an explicit exit chosen by the user.** Never silently drop, stub, or fake a source behavior.
 5. **Mandatory plan-validation gate.** Present the plan and **wait for the user's validation** before any migration work starts. If the user asked only for a plan, stop there.
 6. **Facts vs decisions.** Find facts yourself (read code, docs, configs). Decisions about scope, behavior changes, and dropping features belong to the user.
+7. **Hard gates.** Plan items 11–13 are mandatory; the Step 7 gate fails without them.
 
 ## Workflow
 
@@ -42,9 +43,13 @@ A line-by-line port hides these differences until late. This skill makes them ex
 - Goal of the migration and how success will be measured.
 - What must keep working for users during and after the migration.
 
+### Step 1b: Sharpen the scope (depth, not size)
+
+Before inventorying, make the task deeper rather than bigger. Say what a top specialist in this migration would check that the request does not ask for; name the rawest evidence to start from (production logs, real data, config, schemas, traffic captures) rather than docs or summaries; name the methods and tools they would use; and name what other than you or the user would prove the result (an oracle, characterization tests, a diff against the source). Propose experiments in the plan and defer prototypes until approval. Leave preference or product choices to the user.
+
 ### Step 2: Inventory source capabilities
 
-List every capability or component of the source, not only code: features, jobs, pipelines, plugins, integrations, configuration semantics, secrets handling, permissions, scheduling, retries, notifications, data formats, and operational behavior. For each, note where it lives (file/line or config) and how it is used.
+List every capability or component of the source, not only code: features, jobs, pipelines, plugins, integrations, configuration semantics, secrets handling, permissions, scheduling, retries, notifications, data formats, and operational behavior. For each, note where it lives (as `[file:line]` or config key; otherwise mark `unknown — inspect X`) and how it is used.
 
 ### Step 3: Research target capabilities
 
@@ -63,7 +68,7 @@ Bucket 4 items change behavior or operations on purpose: list them explicitly so
 
 ### Step 5: Write ADRs
 
-Write one ADR per redesign (bucket 2), gap exit (bucket 3), or deliberate removal (bucket 4) in `DECISIONS.md`. Template in [references/migration_examples.md](references/migration_examples.md).
+Write one concise **10–20 line ADR** per redesign (bucket 2), gap exit (bucket 3), or deliberate removal (bucket 4) in `DECISIONS.md` (if the repository already uses another ADR convention such as `docs/adr/`, follow the existing repo convention instead). Template in [references/migration_examples.md](references/migration_examples.md).
 
 ### Step 6: Build the plan
 
@@ -75,22 +80,25 @@ The plan must contain:
 4. **Equivalence bar:** what "same behavior" means for this migration (exact, normalized, or intentionally different), and how it will be checked.
 5. **Gaps and proposed exits**, clearly marked as pending user decision.
 6. **"What NOT to port"** list (bucket 4) with the target feature that replaces each item.
-7. **Phases/waves**, each ending with a concrete verification check, and the order that keeps the system working.
+7. **Phases/waves in the dependency-graph order of item 11**, each ending with a concrete verification check.
 8. **Rollback per phase** and how to run source and target side by side if needed.
 9. **Risks and unknowns**, with what would resolve each.
 10. **Checkpoint policy:** by default, ask the user for go-ahead between phases; note if the user authorizes running straight through.
+11. **Static dependency graph with leaf-nodes-up wave order.** Build it from static evidence (imports, DI/container wiring, build manifests, table/FK ownership), cite each edge `[file:line]`, and order waves topologically: leaves first; a module is ported only after its dependencies are ported or bridged by an approved gap exit. Collapse cycles into one wave or break them with an ADR-approved seam. Impact ranking decides scope; the graph decides order.
+12. **Uncovered Edge Cases — Manual Testing Before Cutover:** scenario, why automation does not cover it, `[file:line]`, manual steps, expected result, owner, status. Review at minimum time zones/DST, encodings, concurrency, cron/queues, session and auth coexistence, large payloads, third-party callbacks, environment-specific config, legacy data quirks, rounding, and timeout/failure paths. "None" must list the categories reviewed. Every row must be `passed` or user-accepted before cutover.
+13. **JSONL stage log.** One JSON object per line with exactly `stage`, `file`, `line`, `error_type`, `status`, `detail` (`null` for inapplicable `file`/`line`, `error_type: "none"` on passes, `status` one of `pass|fail|fixed|blocked|skipped|manual`), ending with a summary line. Print as a fenced `jsonl` block in chat before approval; append to `migration_log.jsonl` after. Unresolved `fail`/`blocked` lines mean the stage is not complete.
 
 ### Step 7: Plan-validation gate (mandatory)
 
-Present the plan to the user and **stop**. Ask explicitly for validation, including a decision on every bucket 3 gap exit and bucket 4 removal. Do not start migration work before the user validates. After validation, record the approval: date, approved plan version, approved scope, approved gap exits, and checkpoint policy. If scope changes later, update the record and ask again.
+In `migration-suite`, return the draft to the router for its single approval gate. Standalone, present the plan, including the wave order and the edge-case list, to the user and **stop**. Ask explicitly for validation, including a decision on every bucket 3 gap exit and bucket 4 removal. Do not start migration work before the user validates. After validation, record the approval: date, approved plan version, approved scope, target, wave owners, approved gap exits and removals, and checkpoint policy. If scope changes later, update the record and ask again.
 
 ### Step 8: Handoff
 
-After validation, hand the approved plan to the execution workflow for that stack (for backend migrations to Rust or Go, the `modernize-backend` skill orchestrates execution and verification). Execution follows the approved buckets, ADRs, phases and checkpoints.
+After validation, hand the approved plan to the execution phase: inside `migration-suite`, return the plan to the router for one approved implementation route per wave; in standalone installs, hand off to `modernize-backend` for backend migrations to Rust or Go. Execution follows the approved buckets, ADRs, phases and checkpoints.
 
 ## Output
 
-Write the plan as `migration_plan.md` (and ADRs in `DECISIONS.md`) in a location the user chooses, or present it in chat if the user prefers. End with the list of decisions waiting for the user.
+Present the plan and draft ADRs in chat. End with the list of decisions waiting for the user. Only after approval, save `migration_plan.md` and ADRs in the agreed location.
 
 ## References
 

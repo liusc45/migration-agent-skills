@@ -14,6 +14,8 @@ license: Apache-2.0
 
 # Parity and Shadow Testing
 
+> **Scope:** Canonical **old-vs-new behavioral equivalence gate** for every migration. Pair with `contract-testing` **only** when independent consumer teams require Pact Broker / OpenAPI Schemathesis CI gates.
+
 A migration is correct when users and downstream systems cannot tell the difference, except for changes that were **approved on purpose**. This skill sets up the evidence: a baseline captured from the old system, comparison rules that ignore irrelevant noise without hiding real differences, shadow traffic, numeric exit criteria, and automatic rollback.
 
 Parity thresholds and accepted behavior changes belong to the user. Propose them in the plan and get them approved before using them as a gate.
@@ -35,6 +37,8 @@ Parity thresholds and accepted behavior changes belong to the user. Propose them
 - Inputs: recorded production traffic (redacted), replayed logs, generated cases, existing tests, edge cases (empty, max size, invalid, concurrent).
 - Outputs and side effects to compare: responses, DB writes, queue messages, emails/notifications (captured, not sent), files, logs that are part of the contract.
 - Approved behavior changes from the migration plan or ADRs.
+- Port order: take the plan's static dependency graph and capture/compare units leaf-nodes-up. If the plan has no graph, stop and request it.
+- Coverage gaps: list every behavior the input set cannot exercise; each becomes a row in **Uncovered Edge Cases — Manual Testing Before Cutover**.
 
 ### Step 2: Capture golden masters / characterization tests
 
@@ -55,7 +59,7 @@ Parity thresholds and accepted behavior changes belong to the user. Propose them
 | Error message wording | Compare code/status; wording only if part of the contract | Yes |
 | Real behavior changes | **Not normalized**: approved-differences list | Yes, with approval |
 
-Never add a normalization rule just to make a failing comparison pass. Investigate first.
+Check relationships before masking IDs and ordering. Preserve authorization decisions, cookie attributes and observable side effects. Never add a normalization rule just to make a failing comparison pass. Investigate first.
 
 ### Step 4: Run A/B comparison
 
@@ -63,8 +67,11 @@ Never add a normalization rule just to make a failing comparison pass. Investiga
 - Diff normalized outputs and side effects.
 - Classify each mismatch: bug in new, bug in old (record, decide with user), approved difference, nondeterminism not yet normalized, environment difference.
 - Fix the new system for real bugs; rerun the full set, not only the failing case.
+- Log every stage, including each comparison, in a JSONL stage log: one JSON object per line with exactly `stage`, `file`, `line`, `error_type`, `status`, `detail` (`null` for inapplicable `file`/`line`, `error_type: "none"` on passes, `status` one of `pass|fail|fixed|blocked|skipped|manual`), ending with a summary line. Use `error_type` values `parity_mismatch`, `nondeterminism`, `environment`, `approved_difference`, `uncovered_edge_case`. Before plan approval print it as a fenced `jsonl` block in chat; afterwards append to `migration_log.jsonl`.
 
 ### Step 5: Shadow traffic / dark launch
+
+Use only when authorized and isolated. Otherwise replay synthetic fixtures and record the coverage gap. A passing aggregate rate never excuses unexplained mismatches.
 
 - Mirror a copy of real requests to the new system; the response returned to users still comes from the old system.
 - Disable or stub side effects in the shadow path: writes go to a shadow database/schema, outgoing messages to shadow topics, external calls to stubs or read-only endpoints.
@@ -74,7 +81,7 @@ Never add a normalization rule just to make a failing comparison pass. Investiga
 
 ### Step 6: Numeric exit criteria
 
-Set before running, approved by the user. Example shape:
+Agree thresholds with the user before running. Every stage requires the graph, the updated edge-case section and a JSONL log with no unresolved `fail` or `blocked` entries. Missing or failing required checks halt advancement. Before cutover every manual case must pass or receive explicit user acceptance. These gates apply regardless of the example thresholds below.
 
 | Metric | Threshold |
 | :-- | :-- |
@@ -84,6 +91,8 @@ Set before running, approved by the user. Example shape:
 | New-system error rate vs old | not higher than old by more than X |
 | p95 / p99 latency vs old | within agreed budget |
 | Shadow duration / sample size | at least N requests and M hours, including peak |
+| Open manual edge cases | 0 (passed or user-accepted) |
+| Unresolved `fail`/`blocked` JSONL entries | 0 |
 
 ### Step 7: Automatic rollback triggers
 
@@ -97,7 +106,7 @@ Rollback must be rehearsed: route traffic back to the old system, disable the ne
 
 ### Step 8: Report
 
-Write a parity report with: scope, input sets, normalization rules and reasons, approved differences, results per interface (counts, match rates), mismatches and their classification, shadow configuration, exit criteria vs measured values, and the recommendation (proceed, fix, or stop). Include real command output; do not claim parity without results.
+Write a parity report with: scope, input sets, normalization rules and reasons, approved differences, results per interface (counts, match rates), mismatches and their classification, shadow configuration, exit criteria vs measured values, the **Uncovered Edge Cases — Manual Testing Before Cutover** section (scenario, why automation does not cover it, `[file:line]`, manual steps, expected result, owner, status), the JSONL log path, and the recommendation (proceed, fix, or stop). Include real command output; do not claim parity without results.
 
 ## References
 

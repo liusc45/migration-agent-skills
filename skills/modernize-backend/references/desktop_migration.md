@@ -2,6 +2,8 @@
 
 Use this guide when evaluating or planning a migration of a **desktop application** to **Tauri v2 (Rust)** ([v2.tauri.app](https://v2.tauri.app/)), **Wails (Go)**, a **single-codebase Rust UI** (**Dioxus** Desktop / Fullstack, with Web, Mobile, and SSR targets), a **GPU-rendered Rust UI** (**GPUI**, [gpui.rs](https://gpui.rs/)), or a **native Rust GUI** (`egui`, `iced`, `Slint`, `Dioxus Native`), or when deciding to keep the current shell and only extract hot paths. Desktop migrations are non-1:1: the UI toolkit, the WebView engine, the IPC bridge, OS integrations, and the update/signing pipeline all change together.
 
+Start with the Step 4 baseline. Before approval, inventory the existing UI and propose any visible changes separately. Plan extraction, prototypes and the rollout below as future waves. Implement only approved work.
+
 ## Step 1: Always Evaluate All Paths (Mandatory Counter-Proposal)
 
 Pick the target from [framework_selector.md](framework_selector.md) (desktop rows) and compare at least these paths against the Stage 0 desktop baseline:
@@ -12,14 +14,14 @@ Pick the target from [framework_selector.md](framework_selector.md) (desktop row
 - **Choose Path A if:** the app depends on exact Chromium behavior (WebRTC, codecs, extensions, DevTools), the measured pain is one hot path, or signing/updater migration risk outweighs the RAM/bundle savings.
 
 ### Path B: WebView shell — Tauri v2 (Rust) or Wails (Go)
-- **Rust `Tauri v2`** ([v2.tauri.app](https://v2.tauri.app/)): reuses the existing React/Vue/Svelte/vanilla frontend; Rust commands replace the Electron main process; typed IPC, capability-based permissions, small installer, low RAM.
+- **Rust `Tauri v2`** ([v2.tauri.app](https://v2.tauri.app/)): reuses the existing React/Vue/Svelte/vanilla frontend; Rust commands replace the Electron main process; typed IPC, capability-based permissions, measure installer size and RAM against the baseline.
 - **Go `Wails`:** same OS-WebView model with a Go backend and generated JS/TS bindings; choose when the team iterates faster in Go.
 - **Choose Path B if:** there is an existing web frontend, the team is web-first, and WebView differences across OSes are acceptable (or testable) on the supported OS matrix.
-- **Dioxus Desktop / Fullstack** (stable 0.7.0): also a system-WebView shell, but the UI is written in Rust RSX instead of JS/TS. Choose it over Tauri v2 when the UI is being rewritten anyway and the same Rust code should also ship to web and mobile (see the Dioxus deep-dive below).
+- **Dioxus Desktop / Fullstack**: also a system-WebView shell, but the UI is written in Rust RSX instead of JS/TS. Choose it over Tauri v2 when the UI is being rewritten anyway and the same Rust code should also ship to web and mobile (see the Dioxus deep-dive below).
 
 ### Path C: Native Rust GUI (no WebView)
-- **Tier 1:** `egui` (tools, debuggers, dashboards, 3D tooling), `iced` (general-purpose apps), `Slint` (declarative, polished desktop/embedded; review license).
-- **Tier 2:** `GPUI` ([gpui.rs](https://gpui.rs/); GPU-accelerated editors, chat clients, and complex workspaces; production use in Zed, Delta, and Discord Phoenix early access; still pre-1.0), `Dioxus Native` (React-like RSX).
+- **Tier 1:** `egui`, `iced`, `Slint` (review license).
+- **Tier 2:** `GPUI` ([gpui.rs](https://gpui.rs/); pre-1.0), `Dioxus Native` (Blitz WGPU renderer; experimental).
 - **Choose Path C if:** WebView cross-OS drift is unacceptable, the app needs tight GPU/frame control, or the source is a native toolkit (Qt, WPF, WinForms, JavaFX, Swing, Tk) with no web frontend to reuse. Budget for rewriting the UI and re-validating accessibility.
 
 ## Step 2: Source-to-Target Decision Paths
@@ -33,22 +35,15 @@ Pick the target from [framework_selector.md](framework_selector.md) (desktop row
 | **JavaFX / Swing** | **`iced`** or **`egui`** (internal tools) | **Tauri v2 / Wails** | JVM desktop distribution (bundled JRE) vs single native binary is a key baseline metric. |
 | **Tk / other scripting GUIs** | **`egui`** (tools) or **`iced`** | **Tauri v2** | Often small apps; compare rewrite cost vs keeping the script runtime. |
 
-## Step 3: Rust Native GUI Maturity Tiers & Adoption Signals
+## Step 3: Adoption Signals & Maturity Check
 
-| Tier | Toolkit | Best fit | Caveats |
-| --- | --- | --- | --- |
-| **Tier 1** | **`egui`** | Tools, debuggers, telemetry dashboards, 3D/game tooling (immediate-mode) | Accessibility and OS-native look/feel are weaker; less ideal for consumer apps with complex accessibility needs. |
-| **Tier 1** | **`iced`** | General-purpose cross-platform desktop apps (Elm-inspired retained-mode; proven in COSMIC) | Widget set and platform integrations may need custom work. |
-| **Tier 1** | **`Slint`** | Declarative `.slint` UI; polished desktop & embedded | **License review required:** GPLv3 vs commercial/royalty-free options. |
-| **Tier 2** | **`GPUI`** ([gpui.rs](https://gpui.rs/)) | Ultra-low-latency editors, chat clients, and complex workspaces (Zed's GPU-accelerated UI) | Production use in Zed, Delta, and Discord Phoenix (early access, Dec 2026). Still pre-1.0 with breaking API changes; younger third-party widget ecosystem; accessibility via AccessKit needs real screen-reader testing. See the GPUI deep-dive below. |
-| **Tier 2** | **`Dioxus Native`** | React-like RSX painted on the GPU by Blitz (WGPU), no WebView | New in Dioxus 0.7; Dioxus describes Blitz as very young / work in progress with incomplete CSS support. Verify parity against Dioxus Desktop (WebView) before production. |
-| **Experimental** | **`Freya`, `Floem`, `Vizia`, `Zgui`** | Prototypes only | Avoid for critical production migrations (high ecosystem/maintenance risk). |
+Use the desktop maturity tiers in [framework_selector.md](framework_selector.md) (Tier 1: `egui`/`iced`/`Slint`; Tier 2: `GPUI`/`Dioxus Native`; experimental/avoid for critical prod: `Freya`/`Floem`/`Vizia`/`Zgui`). Do not duplicate that table here.
 
-**Adoption signals:** stable release cadence, maintained platform backends (Windows, macOS, Linux Wayland + X11), accessibility support, text/IME/BiDi quality, packaging examples, and a license compatible with distribution. Always **verify current crate maturity, API stability, and licensing** (crates.io downloads, changelog, license file) before locking a target; tiers shift over time.
+**Adoption signals:** stable release cadence, maintained platform backends (Windows, macOS, Linux Wayland + X11), accessibility support, text/IME/BiDi quality, packaging examples, and a license compatible with distribution. Always **verify current crate version, MSRV, API stability, feature flags, and licensing** on crates.io before locking a target; tiers shift over time.
 
 ## Dioxus Deep-Dive: Single-Codebase Rust (Desktop, Web, Mobile & Fullstack)
 
-Facts below were checked against [dioxuslabs.com](https://dioxuslabs.com/) (stable docs **Dioxus 0.7.0**, the 0.7 release notes, and the Sep 10, 2026 announcement that the Dioxus team joined Cognition while continuing to build Dioxus, Blitz, Taffy, and Subsecond). Re-check the version and Native/Blitz status before locking a target.
+Reference: [dioxuslabs.com](https://dioxuslabs.com/) (0.7+ series). **Verify the current crate version and Native/Blitz status on crates.io before locking a target.**
 
 ### When Dioxus beats Tauri v2
 - The team wants **100% Rust**: no JS/TS build pipeline and no dual-language IPC glue between a Rust backend and a JS frontend.
@@ -75,11 +70,11 @@ Facts below were checked against [dioxuslabs.com](https://dioxuslabs.com/) (stab
 - **Compile times & hiring:** Rust frontend iteration depends on compile/link times (hot-patching helps but is experimental), and the pool of Rust UI developers is smaller than the JS/TS pool.
 - **npm ecosystem gaps:** charts, rich-text editors, PDF viewers, and similar JS libraries may need JS interop inside the WebView or a Rust crate; inventory them as gaps. Dioxus 0.7 ships first-party Radix-style primitives (28 unstyled accessible components).
 - **WebView OS drift:** in WebView mode, test CSS, media, storage, and custom protocols per OS, exactly as for Tauri/Wails.
-- **Maintenance signal:** the team joined Cognition in Sep 2026 and says it will keep building Dioxus with a focus on Blitz and Dioxus Native; note this in the risk section without treating it as either a guarantee or a blocker.
+- **Maintenance signal:** check active upstream governance, commit cadence, and Native/Blitz roadmap progress before locking a production dependency.
 
 ## Tauri v2 Deep-Dive: WebView Shell with Rust Backend (Desktop & Mobile)
 
-Facts below were checked against [v2.tauri.app](https://v2.tauri.app/) and its IPC, capabilities, plugin, architecture, and "Upgrade from Tauri 1.0" pages on Dec 20, 2026 (`tauri` **2.13.1** on crates.io). Re-check versions and plugin status before locking a target.
+Reference: [v2.tauri.app](https://v2.tauri.app/) (`tauri` 2.x). **Verify current crate versions, MSRV, and plugin status on crates.io before locking a target.**
 
 ### Architecture
 - **System WebView, not a bundled browser:** Tauri renders the frontend (any framework that compiles to HTML/JS/CSS) in the OS WebView through **WRY** (WebView abstraction) and creates windows through **TAO** (a `winit` fork extended with menus and tray). Tauri states apps can be as small as 600 KB because no runtime is shipped.
@@ -87,7 +82,7 @@ Facts below were checked against [v2.tauri.app](https://v2.tauri.app/) and its I
 - **Targets:** Linux, macOS, Windows, **Android**, and **iOS** from a single project. Mobile requires the crate to build a library (`crate-type = ["staticlib", "cdylib", "rlib"]`) with a `#[cfg_attr(mobile, tauri::mobile_entry_point)]` entry point in `lib.rs`. Platform-specific native code is written in **Swift** (iOS) or **Kotlin** (Android) through mobile plugins.
 
 ### Typed IPC: commands, channels, events
-- **Commands** (`#[tauri::command]`, registered with `tauri::generate_handler![...]`, called with `invoke` from `@tauri-apps/api/core`): request/response calls from frontend to Rust. They can be `async`, accept arguments, and return values or errors; arguments and results must be JSON-serializable. Command names must be unique across modules, and commands defined in `lib.rs` cannot be `pub`.
+- **Commands** (`#[tauri::command]`, registered with `tauri::generate_handler![...]`, called with `invoke` from `@tauri-apps/api/core`): request/response calls from frontend to Rust. They can be `async`, accept arguments, and return values or errors; arguments and results must be JSON-serializable. Command names must be unique across modules. Do not mark commands `pub` at crate root (`lib.rs`) because Tauri's generated `__cmd__*` macro collides at crate root; keep `pub` commands in dedicated submodules (e.g., `commands::foo`).
 - **Channels** (`tauri::ipc::Channel`): designed for fast, ordered streaming (download progress, child-process output, WebSocket messages). Prefer them for high-throughput data.
 - **Events** (`emit`, `emit_to`, `listen`): fire-and-forget messages that either side can send, global or targeted to a webview label. Tauri notes events carry JSON-string payloads, have no strong typing, and are not designed for low latency or high throughput.
 
@@ -107,6 +102,8 @@ Desktop/system plugins include updater, dialog, file system, shell, process, ope
 - **Updater migration:** existing installed Electron users must be moved to the Tauri updater (`tauri-plugin-updater`, signed artifacts); plan the bridge release and rollback.
 - **Linux baseline:** WebKitGTK versions differ across distributions; record the minimum supported distro in the OS matrix.
 - **Tray, global shortcuts, deep links, file associations:** each is a plugin/capability and can behave differently on Wayland vs X11.
+- **Production CSP:** never ship `"app": { "security": { "csp": null } }` in production; define a restrictive Content Security Policy covering scripts, styles, connect-src, and custom protocols.
+- **Locks across `.await`:** never hold a `std::sync::Mutex` guard across an `.await` inside an `async fn` command; use `tokio::sync::Mutex` only when a lock must span async work, or drop synchronous guards before awaiting.
 
 ### Tauri v1 -> v2 upgrade notes
 - The v2 CLI ships `cargo tauri migrate` (or `npm run tauri migrate`), which automates most changes; the guide says it is not a substitute for reading the full upgrade page.
@@ -122,7 +119,7 @@ Desktop/system plugins include updater, dialog, file system, shell, process, ope
 
 ## GPUI Deep-Dive: GPU-Rendered Rust UI without HTML or WebView
 
-Facts below were checked against [gpui.rs](https://gpui.rs/), its docs (views and elements, accessibility, Linux, web), the [GPUI repository README](https://github.com/zed-industries/gpui) and [`gpui` on crates.io](https://crates.io/crates/gpui) on Dec 20, 2026 (`gpui` **0.3.0**, Apache-2.0, now in its own repository separate from Zed). Discord Phoenix status comes from [Ars Technica, Dec 11, 2026](https://arstechnica.com/gadgets/2026/12/discord-is-ditching-electron-for-a-new-rust-based-client/). Re-check version and API stability before locking a target.
+Reference: [gpui.rs](https://gpui.rs/), [zed-industries/gpui](https://github.com/zed-industries/gpui), and [`gpui` on crates.io](https://crates.io/crates/gpui) (pre-1.0, Apache-2.0). **Verify current crate version, companion crate names (e.g., `gpui-component`), and API stability on crates.io before locking a target.**
 
 ### Architecture
 - **GPU rendering, no HTML/CSS/DOM/WebView:** GPUI draws directly on each platform's graphics API (Metal, DirectX 11, wgpu) with a stated goal of a new frame every 8 ms (120 fps).
@@ -133,9 +130,9 @@ Facts below were checked against [gpui.rs](https://gpui.rs/), its docs (views an
 - **Crates:** `gpui` provides the UI types and `gpui_platform` connects them to the OS; upgrade both together. On Linux/FreeBSD enable the `wayland` and/or `x11` features of `gpui_platform` (neither is on by default).
 - **Platforms:** macOS, Windows, Linux, FreeBSD, and the web via WebAssembly (WebGPU or WebGL2; multithreaded web builds need nightly Rust). **iOS support is experimental.**
 
-### Production signals (Dec 2026)
-- **Zed** (multiplayer code editor) and **Delta** (code forge on desktop and web) are built by the GPUI creators.
-- **Discord Phoenix:** Discord began a gradual early-access rollout to Nitro subscribers on Windows, macOS, Linux, iOS, and Android. On desktop, Phoenix replaces Electron with GPUI; on mobile it replaces React Native with native UI over a **shared Rust core**. Discord says it will eventually replace the current app, with no general-availability date announced. Treat this as strong evidence that GPUI can carry a very large consumer app, not as proof that every accessibility or platform gap is closed: Ars Technica notes GPUI is pre-1.0 and that leaving Chromium gives up its mature accessibility stack.
+### Production signals
+- **Zed** (multiplayer code editor) and **Delta** (code forge on desktop and web) are built on GPUI.
+- **Large consumer adoption:** major Electron apps (e.g., Discord Phoenix) are moving desktop clients to GPUI with native mobile UIs over a **shared Rust core**. Treat this as evidence that GPUI can scale to complex desktop apps, while validating pre-1.0 API churn and AccessKit screen-reader coverage directly for your own product.
 - Other apps listed on gpui.rs include Cap, OpenLogi, Quiet.md, Sonora, DBDelve, and GitComet.
 
 ### Choosing GPUI vs the alternatives
@@ -165,7 +162,7 @@ Facts below were checked against [gpui.rs](https://gpui.rs/), its docs (views an
 5. **Accessibility pass:** assign roles, labels, state, and stable IDs; test with VoiceOver, Narrator, and Orca plus keyboard-only navigation.
 6. **Platform pass:** Linux Wayland + X11, HiDPI/fractional scaling, file dialogs via portals, clipboard, notifications, deep links.
 7. **Distribution:** signing/notarization, updater, and migration of installed users; keep signed rollback.
-8. **Counter-proposal check:** compare the spike against Tauri v2 (keep web UI), Electron + `napi-rs`, and Tier 1 native GUI before the plan-validation gate.
+8. **Counter-proposal check:** compare the spike against Tauri v2 (keep web UI), Electron + `napi-rs`, and Tier 1 native GUI after the approved spike and before expanding scope.
 
 ### Mandatory counter-proposals
 - **Counter-proposal A:** **Tauri v2** when an existing web frontend can be reused.
@@ -186,7 +183,7 @@ Record unknowns as `"unknown — measure X"` and measure them. If the baseline s
 
 ## Step 5: Non-1:1 Desktop Paradigm Gaps (Four-Bucket Planning)
 
-Classify every desktop capability with the four buckets in [paradigm_gap_planning.md](paradigm_gap_planning.md). The common gaps:
+Use the four buckets from `paradigm-migration-planner` for every desktop capability and the [blueprint checklist](paradigm_gap_planning.md) for the handoff. The common gaps:
 
 ### 1. WebView parity drift (Tauri / Wails)
 - Engines differ: **WebView2 (Chromium)** on Windows vs **WKWebView (WebKit)** on macOS vs **WebKitGTK** on Linux.
@@ -210,13 +207,11 @@ Classify every desktop capability with the four buckets in [paradigm_gap_plannin
 
 ## Step 6: Mandatory Security Gate (Before Cutover)
 
-Before cutover, audit the desktop app with the Layer 04 `security-audit` playbooks:
+Before cutover, audit the desktop app with the Layer 04 `security-audit` companions inside `migration-suite` (pair with mandatory `migration-security-review`):
 
-- [`DESKTOP-MOBILE-AND-LOCAL-IPC.md`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md) — IPC commands, deep links / protocol handlers, WebView bridges, updaters, privileged helpers, and local daemons.
-- [`CLIENT-SIDE.md`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/security-audit/CLIENT-SIDE.md) — browser-side behavior inside WebView apps (DOM sinks, `postMessage`, origins, storage).
-- [`SUPPLY-CHAIN-AND-RELEASE.md`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/security-audit/SUPPLY-CHAIN-AND-RELEASE.md) — update authenticity and release pipeline.
-
-Inside `migration-suite`, these live under `references/04-verification-and-security/security-audit/`.
+- `references/04-verification-and-security/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md` — IPC commands, deep links / protocol handlers, WebView bridges, updaters, privileged helpers, and local daemons.
+- `references/04-verification-and-security/security-audit/CLIENT-SIDE.md` — browser-side behavior inside WebView apps (DOM sinks, `postMessage`, origins, storage).
+- `references/04-verification-and-security/security-audit/SUPPLY-CHAIN-AND-RELEASE.md` — update authenticity and release pipeline.
 
 ## Step 7: Strangler-Fig / Incremental Desktop Migration
 

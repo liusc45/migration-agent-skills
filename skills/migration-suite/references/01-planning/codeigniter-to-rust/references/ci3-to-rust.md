@@ -29,7 +29,7 @@ Implicit routing matters: without a custom route, `/products/edit/5` maps to `Pr
 let app = Router::new()
     .route("/admin/products", get(admin::products::index))
     .route_layer(middleware::from_fn_with_state(state.clone(), require_admin))
-    .route("/products/:id", get(products::show))
+    .route("/products/{id}", get(products::show)) // Axum 0.8+; use /:id only on Axum 0.7
     .fallback(not_found_override)
     .layer(TraceLayer::new_for_http())
     .with_state(state);

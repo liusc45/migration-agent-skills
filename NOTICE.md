@@ -41,12 +41,6 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
 - Copyright (c) 2026 Anything Go contributors
 - License: MIT ([`licenses/go-anything-MIT.txt`](licenses/go-anything-MIT.txt))
 
-## golang-modernize (MIT)
-
-- Upstream: <https://github.com/samber/cc-skills-golang>, path `skills/golang-modernize/`
-- Copyright (c) 2026 Samuel Berthe
-- License: MIT ([`licenses/samber-cc-skills-golang-MIT.txt`](licenses/samber-cc-skills-golang-MIT.txt))
-
 ## go-modernize, go-test-quality, go-ci (MIT)
 
 - Upstream: <https://github.com/eduardo-sl/go-agent-skills>, paths `skills/(code-quality)/go-modernize/`, `skills/(testing)/go-test-quality/`, `skills/(workflow)/go-ci/`
@@ -71,12 +65,6 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
 
 - Original skill written for this repository (no upstream).
 - License: Apache License 2.0 (root LICENSE; a copy is included in `skills/paradigm-migration-planner/LICENSE`).
-
-## golang-design-patterns (MIT)
-
-- Upstream: <https://github.com/samber/cc-skills-golang>, path `skills/golang-design-patterns/` (commit `545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf`), copied unchanged
-- Copyright (c) 2026 Samuel Berthe
-- License: MIT ([`licenses/samber-cc-skills-golang-MIT.txt`](licenses/samber-cc-skills-golang-MIT.txt))
 
 ## hexagonal-architecture, database-migrations (MIT)
 
@@ -114,22 +102,11 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
 - Copyright (c) 2025-2026 Cloudflare, Inc.
 - License: MIT ([`licenses/cloudflare-security-audit-MIT.txt`](licenses/cloudflare-security-audit-MIT.txt))
 
-## self-improving-agent (MIT)
-
-- Upstream: <https://github.com/zhaono1/agent-playbook>, path `skills/self-improving-agent/` (commit `be7a9d7d17593abd8cf029d51c87dbd5b445351e`), copied unchanged
-- Copyright (c) 2026 Agent Playbook Contributors
-- License: MIT ([`licenses/agent-playbook-MIT.txt`](licenses/agent-playbook-MIT.txt))
-
 ## postmortem-writing (MIT)
 
 - Upstream: <https://github.com/wshobson/agents>, path `plugins/incident-response/skills/postmortem-writing/` (commit `ec7a90c03fcb6a453bf79e14de611b23d04c1c53`), copied unchanged
 - Copyright (c) 2024 Seth Hobson
 - License: MIT ([`licenses/wshobson-agents-MIT.txt`](licenses/wshobson-agents-MIT.txt))
-
-## security-threat-model (Apache-2.0)
-
-- Upstream: <https://github.com/openai/skills/tree/main/skills/.curated/security-threat-model> (commit `49f948faa9258a0c61caceaf225e179651397431`), copied unchanged, including its `LICENSE.txt`
-- License: Apache License 2.0 ([`skills/security-threat-model/LICENSE.txt`](skills/security-threat-model/LICENSE.txt), same terms as the root LICENSE)
 
 ## rust-go-design-patterns, system-icd-and-rfc, parity-and-shadow-testing, migration-security-review (Apache-2.0)
 
@@ -144,3 +121,7 @@ This repository bundles third-party agent skills. Each keeps its upstream licens
   - `nodnarbnitram/claude-code-extensions` (MIT), `bobmatnyc/claude-mpm-skills` (MIT), `pedromneto97/custom-skills` (MIT), `Nevaberry/nevaberry-plugins` (MIT), `vanillagreencom/kendex` (MIT), `gregorycarnegie/egui-agent-skills` (MIT)
 - Unlicensed upstream repos (`salvo-rs/salvo-skills`, `lassejlv/skills`, `Daiki48/dotfiles`, `blacktop/dotfiles`, `avbel/ai-skills`) were excluded from copying.
 - License: Apache License 2.0 (root `LICENSE`; a copy is included in `skills/rust-framework-playbooks/LICENSE`).
+
+## Pruned skills (ideas paraphrased, no text copied)
+
+Short heuristics from the removed skills `golang-design-patterns` and `golang-modernize` (MIT, Samuel Berthe, <https://github.com/samber/cc-skills-golang>), `self-improving-agent` (MIT, Agent Playbook Contributors, <https://github.com/zhaono1/agent-playbook>), `security-threat-model` (Apache-2.0, OpenAI, <https://github.com/openai/skills>), plus `sharpen`, `reflect` and `principle-migrate-callers-then-delete-legacy-apis` (pstack, see above), were rewritten in our own words into `rust-go-design-patterns`, `go-modernize`, `correct`, `migration-security-review`, `paradigm-migration-planner` and `deprecation-and-migration`. Licenses: [`licenses/samber-cc-skills-golang-MIT.txt`](licenses/samber-cc-skills-golang-MIT.txt), [`licenses/agent-playbook-MIT.txt`](licenses/agent-playbook-MIT.txt).

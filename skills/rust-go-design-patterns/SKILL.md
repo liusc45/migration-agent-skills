@@ -56,11 +56,14 @@ Default for migrated Rust: `#![forbid(unsafe_code)]` unless a minimal, isolated 
 | Polymorphism | **Small interfaces** (`io.Reader`-style), implicit satisfaction | Accept interfaces, return structs | Test doubles, multiple implementations | Interfaces with one implementation "just in case" |
 | Bounded concurrency | **Worker pool** | N goroutines read jobs from a channel, results go to another channel; size the pool | CPU- or IO-bound batches | Unbounded goroutine per item without limits |
 | Cancellation, deadlines, request values | **Context propagation** | `ctx context.Context` as first parameter through the call chain | Every request path, RPC, DB call | Storing context in structs or passing `nil` |
-| Errors | **Returned `error` + wrapping** (`fmt.Errorf("...: %w", err)`), `errors.Is`/`errors.As` | Errors are values | Recoverable failures | `panic`/`recover` as exceptions |
-| Shutdown | **Graceful shutdown** | Listen for signals, `Shutdown(ctx)`, wait for workers | Servers and consumers | Killing goroutines without draining |
-| Resource lifetime | **`defer`** | `defer f.Close()` right after acquisition | Files, locks, rows | Long loops (close explicitly per iteration) |
+| Errors | **Returned `error` + wrapping** (`fmt.Errorf("...: %w", err)`), `errors.Is`/`errors.As`; handle errors first with early return | Errors are values | Recoverable failures | `panic`/`recover` as exceptions; panic only for impossible states and `Must*` at init |
+| Shutdown | **Graceful shutdown** | `signal.NotifyContext` for SIGINT/SIGTERM, `Shutdown(ctx)` with a deadline, drain workers and close resources before exit | Servers and consumers | Killing goroutines without draining |
+| Resource lifetime | **`defer`** | `defer f.Close()` right after the error check, also for `rows`, `resp.Body` and cancel funcs; use `runtime.AddCleanup` (1.24+), not `SetFinalizer`, as a safety net only | Files, locks, rows | Long loops (close explicitly per iteration); write/flush handles where the close error matters (return it) |
+| Outbound calls | **Timeout + bounded retry** | `context.WithTimeout` on every external call; retries back off with `select` on `ctx.Done()` and re-check `ctx.Err()` between attempts | HTTP, DB, RPC clients | Default clients with no deadline |
+| Large result sets | **Streaming / iterators** | `iter.Seq2` (1.23+) or an encoder writing per row; fixed-size channel pools for scarce resources | Exports, migrations of big tables | Loading millions of rows into a slice (OOM) |
 | Data pipelines | **Channels + `select`**, or plain loops | Fan-in/fan-out, timeouts with `select` | Streaming stages | Channels where a function call or slice is enough |
-| Enums | **Typed constants with `iota`** | `type Status int` | Closed sets of values | Expecting exhaustiveness checks like Rust enums |
+| Constructor and init | **Explicit constructors, no `init()`** | `NewX(deps)` returns `(*X, error)`; `init()` cannot fail, runs in filename order and runs before tests | Replacing global DB handles and Python/PHP module-level setup | Immutable package-level values (compiled `regexp.MustCompile`, `//go:embed` assets) |
+| Enums | **Typed constants with `iota`** | `type Status int`; start real values at 1 and reserve 0 as `Unknown`, so a zero value never passes as a valid member | Closed sets of values | Expecting exhaustiveness checks like Rust enums |
 
 ## Anti-patterns when migrating from OOP or dynamic languages
 
@@ -91,6 +94,8 @@ Each row is normally bucket 2 (idiomatic redesign). Keep the observable behavior
 - [ ] Domain invariants are encoded in types (newtypes, validating constructors, typestate where useful).
 - [ ] Concurrency has ownership, limits and cancellation (context in Go; tasks/channels in Rust).
 - [ ] Every redesign from the anti-pattern table has an ADR and a parity check.
+- [ ] Go: no `init()` side effects or package-level mutable state; every external call has a timeout and every closeable resource is deferred-closed at acquisition.
+- [ ] Architecture is the smallest that fits (flat for small services); domain code has no framework imports and validates at boundaries. Ask the user before imposing clean/hexagonal/DDD layering.
 - [ ] `unsafe` (Rust) appears only in approved, isolated FFI glue with `// SAFETY:` comments.
 
 ## References

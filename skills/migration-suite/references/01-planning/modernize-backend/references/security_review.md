@@ -1,5 +1,7 @@
 # Security Review (Before and After)
 
+> **Delegation note:** When running inside `migration-suite`, **`04-verification-and-security/migration-security-review`** is the canonical pre-cutover security gate (including transition threat modeling and password-hash verification parity). Keep this checklist specifically for **backend OWASP specifics and hash-parameter inventory**.
+
 Complete a security pass before recommending a cutover, and again on the
 new or optimized path. This is a review checklist, not a penetration
 test and not an exploit guide. A rewrite that drops auth, CORS, or rate

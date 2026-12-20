@@ -42,11 +42,11 @@ Apply the modernize-backend bound: on test or parity (`compare` / `gate`) failur
 
 ## Definition of done
 
-`go-anything gate` exits 0 for every unit (and `app gate` for whole apps), the original test suite and Go tests pass (`gofmt`, `go vet`, `golangci-lint`; see the bundled `golang-modernize`, `go-modernize`, `go-test-quality` and `go-ci` skills), side effects not covered by drivers are checked, and the Stage Go/No-Go re-challenge is done. For a standalone rewrite, verify the packaged Go artifact in a clean environment without the original runtime.
+`go-anything gate` exits 0 for every unit (and `app gate` for whole apps), the original test suite and Go tests pass (`gofmt`, `go vet`, `golangci-lint`; see the bundled `go-modernize`, `go-test-quality` and `go-ci` skills), side effects not covered by drivers are checked, and the Stage Go/No-Go re-challenge is done. For a standalone rewrite, verify the packaged Go artifact in a clean environment without the original runtime.
 
 ## Checkpoints
 
-After the blueprint is approved, follow the approved checkpoint policy: by default ask the user for go-ahead between phases/waves and units, unless the user authorized running straight through. After porting, `golang-modernize` / `go-modernize` may be applied only to Go code already ported and approved.
+After the blueprint is approved, follow the approved checkpoint policy: by default ask the user for go-ahead between phases/waves and units, unless the user authorized running straight through. After porting, `go-modernize` may be applied only to Go code already ported and approved.
 
 ## Notes
 

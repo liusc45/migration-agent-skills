@@ -59,21 +59,7 @@ Targets: **`Axum + SQLx`** (explicit, compile-time checked SQL), **`Loco.rs`** (
 
 ## 4. CodeIgniter (CI3 & CI4) -> Rust
 
-CodeIgniter apps are usually thinner than Laravel, but CI3 code often mixes controllers, raw SQL and views, so inventory first: routes (`application/config/routes.php` or `app/Config/Routes.php`), controllers, models, hooks/filters, libraries, helpers, session driver, and views.
-
-| CodeIgniter | Rust target | Notes |
-| --- | --- | --- |
-| `CI_Controller` / `MY_Controller` base classes, constructor auth checks | Axum handlers + Tower middleware / Loco middleware | Move base-controller auth, locale and logging into layers; keep the same redirect/401 behavior. |
-| CI3 hooks (`pre_system`, `post_controller_constructor`, ...) and CI4 filters | Tower layers / Axum middleware, ordered explicitly | Hooks run globally; list every hook and its side effects before porting. |
-| `get_instance()` super-object, `$this->load->library()`, autoloaded helpers/libraries | Explicit dependency injection through `AppState` (pools, config, clients) | Replace implicit global access with typed fields passed to handlers/services. |
-| `$this->db` Query Builder, raw SQL, `$this->db->trans_start()` | `sqlx` (checked queries) or `sea-orm`; `pool.begin()` / explicit transactions | CI3 transactions can be implicit and nested by flags; map each to an explicit commit/rollback scope. Keep one schema owner. |
-| CI3 models / CI4 Entities & Models | Repository/service modules + typed structs | Validation rules in CI models become `validator` / `garde` on request DTOs. |
-| CI3 sessions (files, database `ci_sessions`, Redis) and CSRF cookies; CI4 session handlers | Shared Redis sessions, JWT, or a proxy session bridge during strangler-fig | Decode the legacy session payload format on the Rust side or move sessions to a shared store before shifting authenticated routes. Match CSRF cookie/token names and failure responses. |
-| HMVC modules (third-party modular extensions) | Cargo workspace crates per module | Keep module boundaries; shared code goes to a common crate. |
-| PHP views (`application/views`, `app/Views`) | JSON API + separate frontend, or server templates with Askama / Tera | Snapshot rendered HTML for parity if the UI stays server-rendered. |
-| CI3 cron via external crontab calling controllers | `tokio-cron-scheduler`, systemd timers, K8s CronJob | Protect CLI-only entry points the same way. |
-
-Counter-proposal for CodeIgniter: upgrade CI3 -> CI4 on a supported PHP version with OPcache, fix queries/indexes, and extract only measured hot paths to Rust via the phases in section 1.
+For **CodeIgniter 3 or 4**, use the dedicated `codeigniter-to-rust` playbook (`01-planning/codeigniter-to-rust` inside `migration-suite`), which enforces strict CI3 vs CI4 separation and owns the CI-specific mapping tables. **Do not mix CI3 and CI4 conventions.**
 
 ## 5. Parity and cutover guardrails
 

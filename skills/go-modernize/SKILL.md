@@ -71,7 +71,8 @@ Apply in this order when time is limited:
 2. **Readability** — `any`, `min`/`max`, range over int, `slices`/`maps`,
    `cmp.Or`, `sync.OnceValue`, `wg.Go`, `errors.AsType`.
 3. **Gradual** — iterators, logger migration to `slog`, `go.mod` tool
-   directives, dropping dependencies the stdlib now covers.
+   directives, dropping dependencies the stdlib now covers, PGO for
+   production builds, `govulncheck` in CI, and a scheduled modernization job.
 
 ## Modernization Procedure
 
@@ -93,7 +94,8 @@ Apply in this order when time is limited:
 3. Scan the table below for the judgment-based migrations the analyzer
    does not cover (generics, iterators, logger replacement) and apply
    them case by case.
-4. Run `go build ./...` and the test suite after each group of changes.
+4. Run `go build ./...` and the test suite after each group of changes; run `govulncheck ./...` and `golangci-lint` (v2.6+, `modernize` linter) when available.
+5. Before updating a dependency, run `go mod tidy` and the tests, and have the developer read its changelog for breaking changes. Treat the `stdversion` vet hit as a signal to bump the directive or revert the API, never to ignore it.
 
 ## Feature Table by Go Version
 
@@ -119,7 +121,12 @@ Apply in this order when time is limited:
 | 1.24+ | `t.Context()` | Replace `context.Background()` in tests |
 | 1.24+ | `os.Root` | Replace manual path-traversal checks |
 | 1.24+ | `go.mod` tool directive | Replace the `tools.go` blank-import file |
-| 1.24+ | `runtime.AddCleanup` | Replace `runtime.SetFinalizer` |
+| 1.24+ | `runtime.AddCleanup` | Replace `runtime.SetFinalizer` (multiple cleanups, no resurrection) |
+| 1.21+ | `unsafe.Slice`, `unsafe.String` | Replace `reflect.SliceHeader`/`StringHeader` |
+| 1.22+ | `reflect.PointerTo` | Replace `reflect.PtrTo` |
+| 1.24+ | AEAD modes or `NewCTR` | Replace `cipher.NewOFB`/`NewCFB*`; use `crypto/ecdh` instead of `crypto/elliptic` point math |
+| 1.25+ | `testing/synctest.Test` | Replace `synctest.Run` |
+| 1.26+ | RSA-OAEP | Replace `rsa.EncryptPKCS1v15` for new encryption |
 | 1.24+ | `omitzero` struct tag | Replace `omitempty` where Go zero values (e.g. `time.Time{}`) must be omitted |
 | 1.24+ | `strings.SplitSeq`, `strings.Lines`, `FieldsSeq` | Replace `Split` when the slice is only ranged over |
 | 1.24+ | `crypto/sha3`, `crypto/hkdf`, `crypto/pbkdf2` | Replace the `golang.org/x/crypto` versions |

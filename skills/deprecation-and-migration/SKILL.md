@@ -107,6 +107,8 @@ Migrate consumers one at a time, not all at once. For each consumer:
 
 ### Step 4: Remove the Old System
 
+**Callers-then-delete invariant (when no external consumer needs compatibility, e.g. an internal API):** migrate every caller and delete the old API in the same wave; do not leave a compatibility shim "for later". Update tests to assert the new contract and delete tests that only pin pre-refactor implementation details. Applies only when the project can absorb a coordinated breaking change; with external consumers use the advisory path above.
+
 Only after all consumers have migrated:
 
 ```
@@ -232,6 +234,7 @@ Zombie code is code that nobody owns but everybody depends on. It's not actively
 - A schema change and the code that depends on it shipped in the same deploy
 - A column renamed or dropped in place rather than via expand/contract
 - A migration merged with no tested down path, or a backfill that locks the table
+- A compatibility wrapper kept for an internal-only API after all callers moved, or tests that still protect the removed implementation
 
 ## Verification
 

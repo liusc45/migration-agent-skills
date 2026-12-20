@@ -6,7 +6,6 @@ Swap in the real paths, skills, and done checks. Informal wording works.
 
 - `/poteto-mode read <thread>. restate the underlying issue in your own words, in plain english.`
 - `/in-your-own-words <long or messy ask>`
-- `/sharpen <the prompt you're about to send>`
 - `/reframe <what you're building, in your own words>`
 - `/poteto-mode investigate why <symptom>. give me what we know, what data you used, and your best hypotheses. don't change any code yet.`
 - `use /how to understand <subsystem>. then use /why to find out why it broke recently.`
@@ -49,5 +48,5 @@ Swap in the real paths, skills, and done checks. Informal wording works.
 - `/ketchup` catches you up on this chat since your last message and lists every call that waits on you.
 - `/poteto-mode full autopilot on this queue. each item is independent.`
 - `/poteto-mode autopilot these changes, but don't merge. i'll land them.`
-- `/reflect capture what we learned so the next run doesn't repeat it.` Approve only edits that change a future decision.
+- `/correct` after a session that repeated a mistake. Approve only edits that change a future decision.
 - `/bro` restates the last reply in plain words.

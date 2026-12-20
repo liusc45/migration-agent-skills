@@ -24,7 +24,7 @@ layers:
     purpose: "Measure baselines, challenge the premise, select concrete target frameworks with a counter-proposal, and classify non-1:1 capabilities before any code is changed."
     skills:
       - name: modernize-backend
-        when: "Backend modernization baseline, Challenge stage, Framework Selector + Counter-Proposal, Laravel <-> Go/Rust playbook, PHP / Laravel / CodeIgniter -> Rust playbook, desktop app migration playbook (Tauri v2, Wails, Dioxus, GPUI, native Rust GUI), cost model, go/no-go gate."
+        when: "Backend/desktop/hot-path baseline measurement, Evidence-Based Architecture Diagnosis, Challenge stage, Impact-Driven Prioritization, Framework Selector + Counter-Proposal, Laravel/PHP/Desktop playbooks, cost model, and Go/No-Go gate (use migration-suite as the sole multi-layer orchestrator)."
         upstream: "Derivative of google/skills migrate-to-rust (Apache-2.0)"
         license: Apache-2.0
         license_file: LICENSE
@@ -53,16 +53,6 @@ layers:
         upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
         license: MIT
         license_file: licenses/pstack-MIT.txt
-      - name: interrogate
-        when: "Surface hidden requirements, implicit contracts, and edge cases with targeted questions."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: sharpen
-        when: "Turn a vague migration request into concrete, verifiable scope and acceptance criteria."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
 
   - id: 02-architecture-and-data
     title: "Layer 2 — Architecture, Interfaces & Data"
@@ -74,7 +64,7 @@ layers:
         license: MIT
         license_file: licenses/pstack-MIT.txt
       - name: hexagonal-architecture
-        when: "Isolate domain core from HTTP/DB/queue adapters with ports and adapters."
+        when: "ONLY when Evidence-Based Diagnosis proves domain logic is entangled across >=2 delivery/storage adapters AND an ADR approves Ports & Adapters; do not apply by default to simple CRUD services."
         upstream: "affaan-m/ECC (MIT, Copyright 2026 Affaan Mustafa)"
         license: MIT
         license_file: licenses/ecc-MIT.txt
@@ -84,17 +74,17 @@ layers:
         license: MIT
         license_file: licenses/softaworks-agent-toolkit-MIT.txt
       - name: documentation-and-adrs
-        when: "Record Architecture Decision Records (ADRs) for stack choices, gap exits, and trade-offs."
+        when: "Git-based doc-drift auditing and formal multi-file ADR conventions when a repo already uses docs/adr/ (otherwise use concise 10-20 line ADRs in DECISIONS.md)."
         upstream: "addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani)"
         license: MIT
         license_file: licenses/addyosmani-agent-skills-MIT.txt
       - name: system-icd-and-rfc
-        when: "Write formal Interface Control Documents (ICDs) and RFCs for cross-service boundaries."
+        when: "Write formal Interface Control Documents (ICDs) and RFCs for existing/strangler cross-service boundaries, shared DBs, and FFI."
         upstream: "Original to this repository"
         license: Apache-2.0
         license_file: LICENSE
       - name: api-and-interface-design
-        when: "Design or preserve HTTP/gRPC API contracts, pagination, error payloads, and versioning."
+        when: "Net-new Phase-2/v2 API shapes, pagination, and atomic Idempotency-Key semantics (use system-icd-and-rfc for existing/strangler cross-service contracts)."
         upstream: "addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani)"
         license: MIT
         license_file: licenses/addyosmani-agent-skills-MIT.txt
@@ -114,42 +104,32 @@ layers:
         license: MIT
         license_file: licenses/wondelai-skills-MIT.txt
       - name: rust-go-design-patterns
-        when: "Map OOP/framework patterns (DI, observers, strategies, state machines) to idiomatic Rust and Go."
+        when: "Single pattern mapper for OOP/framework constructs (DI, observers, strategies, state machines) to idiomatic Rust and Go."
         upstream: "Original to this repository"
         license: Apache-2.0
         license_file: LICENSE
-      - name: golang-design-patterns
-        when: "Apply idiomatic Go concurrency, functional options, error handling, and package design."
-        upstream: "samber/cc-skills-golang (MIT, Copyright 2026 Samuel Berthe)"
-        license: MIT
-        license_file: licenses/samber-cc-skills-golang-MIT.txt
 
   - id: 03-executors
     title: "Layer 3 — Executors (LOCKED until Plan Approval)"
     purpose: "Execute approved Rust, Go, and CI/CD migrations. NEVER open or run before the user approves the plan."
     skills:
       - name: migrate-to-rust
-        when: "Execute Rust rewrites/extractions with telemetry, PyO3/FFI, clippy, and PGO/LTO optimization."
+        when: "Own staged Safe Rust conversions with custom boundaries such as C/C++ FFI outside the rust-anything workflow."
         upstream: "google/skills migrate-to-rust (Apache-2.0, Copyright 2025 Google LLC)"
         license: Apache-2.0
         license_file: licenses/google-skills-Apache-2.0.txt
       - name: rust-anything
-        when: "Run structured Rust porting workflows (worth-it/analyze for planning; bridge/go ONLY after approval)."
+        when: "Own supported recorded unit or app ports with bridge, replay, diff and gate. Choose one owner per approved wave."
         upstream: "erkamyaman/rust-anything (MIT, Copyright 2026 Erkam Yaman)"
         license: MIT
         license_file: licenses/rust-anything-MIT.txt
       - name: go-anything
-        when: "Execute structured Go porting workflows (inventory for planning; implementation ONLY after approval)."
+        when: "Own approved Go ports with capture, comparison and verification gates."
         upstream: "erwin-rs/go-anything (MIT, Copyright 2026 Anything Go contributors)"
         license: MIT
         license_file: licenses/go-anything-MIT.txt
-      - name: golang-modernize
-        when: "Upgrade legacy Go codebases to modern Go stdlib, generics, iterators, and idioms."
-        upstream: "samber/cc-skills-golang (MIT, Copyright 2026 Samuel Berthe)"
-        license: MIT
-        license_file: licenses/samber-cc-skills-golang-MIT.txt
       - name: go-modernize
-        when: "Apply targeted Go code-quality and stdlib modernization passes."
+        when: "Single Go 1.21-1.27 stdlib/language modernizer (post-port or approved Go-in-place upgrades only)."
         upstream: "eduardo-sl/go-agent-skills (MIT, Copyright 2026 Eduardo Spinelli de Lima)"
         license: MIT
         license_file: licenses/go-agent-skills-MIT.txt
@@ -159,12 +139,12 @@ layers:
         license: MIT
         license_file: licenses/go-agent-skills-MIT.txt
       - name: go-ci
-        when: "Set up Go CI linting, race detector, vulnerability checks, and release pipelines."
+        when: "Go target CI pipelines (GitHub Actions, golangci-lint v2, -race, govulncheck). Use instead of ci-cd-and-automation for Go."
         upstream: "eduardo-sl/go-agent-skills (MIT, Copyright 2026 Eduardo Spinelli de Lima)"
         license: MIT
         license_file: licenses/go-agent-skills-MIT.txt
       - name: ci-cd-and-automation
-        when: "Build or migrate CI/CD workflows, staged rollouts, and deployment automation."
+        when: "Non-Go CI/CD migrations, feature-flag staged rollouts, and rollback automation (use go-ci for Go pipelines)."
         upstream: "addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani)"
         license: MIT
         license_file: licenses/addyosmani-agent-skills-MIT.txt
@@ -184,25 +164,25 @@ layers:
         license: Apache-2.0
         license_file: LICENSE
       - name: contract-testing
-        when: "Verify consumer/provider HTTP and schema contracts across old and new services."
+        when: "Pact-JS v16 / Pact Broker / Schemathesis v4 consumer-provider CI gates when external consumer teams deploy independently (use parity-and-shadow-testing for old-vs-new equivalence)."
         upstream: "petrkindlmann/qa-skills (MIT, Copyright 2026 Petr Kindlmann)"
         license: MIT
         license_file: licenses/petrkindlmann-qa-skills-MIT.txt
       - name: migration-security-review
-        when: "Audit auth/session parity, FFI/unsafe boundaries, secrets, and input validation during migration."
+        when: "Canonical pre-cutover security gate for every migration: trust boundaries (FFI, proxy, dual-auth, shared DB, shadow logs), hash compatibility, OWASP survival, and transition threat table."
         upstream: "Original to this repository"
         license: Apache-2.0
         license_file: LICENSE
       - name: security-audit
-        when: "Perform deep vulnerability hunting and diff review on migrated code."
+        when: "Deep source-first vulnerability & diff review, plus Desktop/IPC/Client-Side/Supply-Chain companions (complements mandatory migration-security-review gate)."
         upstream: "cloudflare/security-audit-skill (MIT, Copyright 2025-2026 Cloudflare, Inc.)"
         license: MIT
         license_file: licenses/cloudflare-security-audit-MIT.txt
-      - name: security-threat-model
-        when: "Build a structured threat model for new boundaries, proxies, or data flows."
-        upstream: "openai/skills security-threat-model (Apache-2.0)"
-        license: Apache-2.0
-        license_file: LICENSE
+      - name: interrogate
+        when: "Adversarial stress-test of a migration diff, prototype, or design before Go/No-Go; only findings proven by a real run survive."
+        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
+        license: MIT
+        license_file: licenses/pstack-MIT.txt
       - name: principle-prove-it-works
         when: "Enforce live end-to-end verification evidence before claiming any phase is done."
         upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
@@ -223,23 +203,13 @@ layers:
     title: "Layer 5 — Learning, Postmortems & Engineering Principles"
     purpose: "Capture lessons learned, run blameless postmortems, and apply safe migration principles."
     skills:
-      - name: self-improving-agent
-        when: "Record recurring migration pitfalls and reusable patterns into durable project notes."
-        upstream: "zhaono1/agent-playbook (MIT, Copyright 2026 Agent Playbook Contributors)"
-        license: MIT
-        license_file: licenses/agent-playbook-MIT.txt
       - name: postmortem-writing
         when: "Write structured incident/rollback postmortems if a cutover or canary fails."
         upstream: "wshobson/agents (MIT, Copyright 2024 Seth Hobson)"
         license: MIT
         license_file: licenses/wshobson-agents-MIT.txt
-      - name: reflect
-        when: "Review the migration session to extract concrete process improvements."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
       - name: correct
-        when: "Identify and eliminate repeated agent mistakes during multi-phase migrations."
+        when: "Turn repeated migration/agent mistakes into structural checks (architecture, types, lints, tests)."
         upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
         license: MIT
         license_file: licenses/pstack-MIT.txt
@@ -249,12 +219,7 @@ layers:
         license: MIT
         license_file: licenses/pstack-MIT.txt
       - name: principle-fix-root-causes
-        when: "Trace parity bugs or regressions to root causes instead of patching symptoms."
-        upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
-        license: MIT
-        license_file: licenses/pstack-MIT.txt
-      - name: principle-migrate-callers-then-delete-legacy-apis
-        when: "Sequence caller cutover before deleting legacy endpoints, schemas, or shims."
+        when: "Trace compiler, clippy, or parity failures to root causes instead of patching symptoms."
         upstream: "cursor/plugins pstack (MIT, Copyright 2026 Lauren Tan)"
         license: MIT
         license_file: licenses/pstack-MIT.txt
@@ -274,7 +239,7 @@ layers:
     purpose: "Maintain migrated Rust systems and ship new features cleanly using framework-specific idioms, minimal-surface design, and why-only documentation."
     skills:
       - name: rust-framework-playbooks
-        when: "Post-migration Rust implementation & day-2 maintenance playbooks for Axum + SQLx, Loco.rs, Actix Web, Salvo, SeaORM, Tonic, Tauri v2, GPUI, Dioxus, Slint, Iced, egui, Leptos, UniFFI, Ratatui, Clap, and Bevy, plus clean code & minimal-surface standards."
-        upstream: "Original to this repository (concepts informed by permissive MIT/Apache-2.0 upstream skills: loco-rs/loco, nodnarbnitram/claude-code-extensions, Mindrally/skills, longbridge/gpui-kit, bobmatnyc/claude-mpm-skills, existential-birds/beagle, pedromneto97/custom-skills, TerminalSkills/skills, Nevaberry/nevaberry-plugins, full-stack-skills/rust-skills, gamedev-skills/awesome-gamedev-agent-skills, vanillagreencom/kendex, gregorycarnegie/egui-agent-skills; no files copied)"
+        when: "Approved framework-native slices without a Layer 03 porter, plus day-2 maintenance (Axum + SQLx, Loco.rs, Actix Web, Salvo, SeaORM, Tonic, Tauri v2, GPUI, Dioxus, Slint, Iced, egui, Leptos, UniFFI, Ratatui, Clap, Bevy), minimal-surface clean code discipline, and Compiler-as-Ground-Truth verification gate."
+        upstream: "Original to this repository (concepts informed by permissive MIT/Apache-2.0 upstream skills: loco-rs/loco, nodnarbnitram/claude-code-extensions, Mindrally/skills, longbridge/gpui-component, bobmatnyc/claude-mpm-skills, existential-birds/beagle, pedromneto97/custom-skills, TerminalSkills/skills, Nevaberry/nevaberry-plugins, full-stack-skills/rust-skills, gamedev-skills/awesome-gamedev-agent-skills, vanillagreencom/kendex, gregorycarnegie/egui-agent-skills; no files copied)"
         license: Apache-2.0
         license_file: LICENSE

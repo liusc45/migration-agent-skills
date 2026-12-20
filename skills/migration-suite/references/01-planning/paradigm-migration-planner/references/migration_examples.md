@@ -36,6 +36,9 @@ Approved by user: <date / reference>
 - [ ] Every bucket 3 gap has a proposed exit and is marked pending until the user decides.
 - [ ] Every bucket 4 removal is listed under "What NOT to port" and approved.
 - [ ] Equivalence bar, phases with verification checks, rollback per phase, and checkpoint policy are written.
+- [ ] Static dependency graph with `[file:line]` edges and leaf-nodes-up wave order is included.
+- [ ] Uncovered Edge Cases — Manual Testing Before Cutover section is included.
+- [ ] JSONL stage log is emitted with no unresolved `fail`/`blocked` entries.
 - [ ] The plan was presented to the user, and work stops until the user validates it.
 - [ ] Approval recorded (date, plan version, scope, gap exits, checkpoint policy).
 

@@ -1,14 +1,12 @@
 # Desktop & Native GUI Playbooks (Rust)
 
-Curated post-migration implementation and day-2 maintenance playbooks for Rust desktop frameworks.
+Keep existing UI behavior unless the change is explicitly approved. Verify the same user interaction on each supported OS. For IPC changes, test an authorized call and rejection from an unauthorized window.
 
 ---
 
 ## 1. Tauri v2 (Web UI + Rust Core, Desktop & Mobile)
 
-### When to pick vs alternatives
-- **Pick Tauri v2** when migrating from **Electron** or building a desktop (+ iOS/Android) app where the team already has a React/Vue/Svelte/Solid frontend and wants drastic RAM/installer reduction plus a safe Rust backend.
-- **Counter-proposal:** Pick **GPUI** or **Slint** if WebView memory/startup overhead is still too high or you need 120 FPS custom GPU rendering without HTML/CSS.
+*Target fit:* Electron migrations or desktop (+ mobile) apps reusing an existing React/Vue/Svelte/Solid frontend. *(Framework selection lives in Layer 01 `framework_selector.md`.)*
 
 ### Day-2 maintenance & adding a new feature
 - **Layout:** Keep Rust domain logic in pure modules under `src-tauri/src/` (e.g. `commands/`, `domain/`, `state.rs`), separate from thin `#[tauri::command]` wrappers.
@@ -17,12 +15,14 @@ Curated post-migration implementation and day-2 maintenance playbooks for Rust d
   2. Register it in `tauri::generate_handler![...]` inside `src-tauri/src/lib.rs` (using `lib.rs` keeps desktop + mobile entrypoints unified).
   3. Grant the minimum required permissions in `src-tauri/capabilities/*.json` and call it from the frontend via `invoke("cmd_name", { ... })` (or typed bindings via `tauri-specta`).
 - **State & async:** Manage shared state with `app.manage(AppState::new())` and `State<'_, AppState>`. Use `async fn` commands for I/O so the main UI thread never freezes.
-- **Testing:** Test domain modules with standard `cargo test`; test IPC/window integration with `tauri::test::mock_builder()`.
+- **Testing:** Test domain modules with standard `cargo test`; test IPC/window integration with `tauri::test::mock_builder()` (requires `tauri = { version = "2", features = ["test"] }` in `[dev-dependencies]`).
 
 ### Real pitfalls & anti-patterns
-- **Tauri v1 patterns in v2:** `tauri.conf.json` `allowlist` is gone in v2 — capabilities under `src-tauri/capabilities/` are mandatory, or plugin calls fail silently/with permission denied.
+- **Tauri v1 patterns in v2:** `tauri.conf.json` `allowlist` is gone in v2 — capabilities under `src-tauri/capabilities/` are mandatory, or plugin calls fail with permission denied.
+- **Production CSP & async locks:** Never ship `"app": { "security": { "csp": null } }` in production; never hold a `std::sync::Mutex` guard across an `.await` inside an `async fn` command.
 - **Returning non-serializable errors:** `anyhow::Error` does not implement `Serialize`; define a compact `AppError` enum with `thiserror` + `Serialize`.
 - **Serde camelCase mismatch:** Tauri automatically converts Rust `snake_case` parameter names to JS `camelCase` in `invoke()` unless `#[tauri::command(rename_all = "snake_case")]` is set.
+- **Command visibility in `lib.rs`:** Do not mark `#[tauri::command]` functions `pub` at crate root (`lib.rs`) due to `__cmd__*` macro collisions; keep `pub` commands in submodules (e.g. `commands::foo`).
 - **Over-broad filesystem/shell capabilities:** Never grant `fs:allow-read-text-file` on `**` or unconstrained shell execution; scope every capability to exact paths/commands.
 
 ### Clean code & minimal-surface discipline
@@ -33,9 +33,7 @@ Curated post-migration implementation and day-2 maintenance playbooks for Rust d
 
 ## 2. GPUI (GPU-Accelerated Native Desktop — Zed / Discord Phoenix Class)
 
-### When to pick vs alternatives
-- **Pick GPUI** (`gpui.rs`, optionally with `gpui-kit` components) when migrating heavy **Electron** apps (chat, IDEs, real-time dashboards) where WebView RAM/latency is unacceptable and you need native GPU rendering across macOS, Windows, and Linux.
-- **Counter-proposal:** Pick **Iced** or **Slint** if API stability, smaller learning curve, or embedded targets outweigh Zed-class GPU performance.
+*Target fit:* Dense, latency-sensitive native GPU desktop workspaces without WebView/HTML overhead. *(Framework selection lives in Layer 01 `framework_selector.md`.)*
 
 ### Day-2 maintenance & adding a new feature
 - **Core model:** State lives in `Entity<T>` handles managed by GPUI's `App` / `Context<T>`. Views implement `Render` (`fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement`) using Tailwind-like flex/grid builders (`div().flex().gap_2()...`).
@@ -43,13 +41,14 @@ Curated post-migration implementation and day-2 maintenance playbooks for Rust d
   1. Define a focused state struct + `Render` impl in its own module.
   2. Wire keyboard actions with `actions!(namespace, [DoThing])` and `.on_action(cx.listener(...))`.
   3. Trigger re-renders explicitly with `cx.notify()` after state mutations; emit cross-view events with `EventEmitter` + `cx.subscribe`.
-  4. Run blocking/network work on `cx.background_executor().spawn(...)` and hop back to UI via `cx.spawn(async move |this, cx| ...)`.
-- **Testing:** Write deterministic UI and state tests with `#[gpui::test]` and `TestAppContext` — simulate clicks, keystrokes, and async tasks without launching a real OS window.
+  4. Run blocking/network work on `cx.background_executor().spawn(...)` and hop back to UI via `cx.spawn(async move |this, cx| ...)` *(async closure syntax requires Rust 2024 edition)*.
+- **Testing:** Write deterministic UI and state tests with `#[gpui::test]` and `TestAppContext` (requires `features = ["test-support"]` on `gpui` in `[dev-dependencies]`) — simulate clicks, keystrokes, and async tasks without launching a real OS window.
 
 ### Real pitfalls & anti-patterns
+- **Outdated blog snippets (`Model<T>` / `View<T>` / `ViewContext`):** Older GPUI articles predate unification into `Entity<T>` and `(window, cx: &mut Context<Self>)`. Verify against your pinned `gpui` crate docs.
 - **Re-entrant entity borrows:** Updating an `Entity<T>` while another borrow of the same entity is active panics at runtime; keep `entity.update(cx, |state, cx| ...)` closures short and never nest updates on the same entity.
 - **Blocking the foreground executor:** Heavy parsing, disk I/O, or HTTP calls on the foreground executor drop frames immediately; move them to `background_executor()`.
-- **Fast-moving upstream API:** Pin exact `gpui` / `gpui-kit` versions in `Cargo.toml` and verify against the installed crate docs rather than old blog posts.
+- **Fast-moving upstream API & companion crates:** Verify exact companion crate names (e.g., `gpui-component` — not `gpui-kit`) and pin `gpui` / `gpui_platform` versions together in `Cargo.toml`.
 
 ### Clean code & minimal-surface discipline
 - Decompose UI into small `RenderOnce` stateless components for pure display and reserve `Entity<T>` for components that truly own mutable state or subscriptions.
@@ -58,16 +57,15 @@ Curated post-migration implementation and day-2 maintenance playbooks for Rust d
 
 ## 3. Dioxus (Single-Codebase Rust UI: Desktop, Web, Mobile & Fullstack)
 
-### When to pick vs alternatives
-- **Pick Dioxus** when the team wants React-like ergonomics (`rsx!`, hooks, reactive `Signal<T>`) in 100% Rust across Desktop, Web, and Mobile, optionally sharing backend logic via `#[server]` functions.
-- **Counter-proposal:** Pick **Tauri v2** if the frontend is already TypeScript/React, or **Leptos** for SSR-first web apps.
+*Target fit:* 100% Rust React-like RSX apps spanning Desktop, Web, and Mobile with optional `#[server]` functions. *(Framework selection lives in Layer 01 `framework_selector.md`.)*
 
 ### Day-2 maintenance & adding a new feature
 - **Adding a feature:** Create a `#[component]` function taking `ReadSignal`/props, manage local state with `use_signal`, derive state with `use_memo`, and run async calls via `use_resource` or `#[server]` functions.
 - **Testing:** Keep business logic outside RSX components so it runs under plain `cargo test`; test component rendering against `VirtualDom`.
 
 ### Real pitfalls & anti-patterns
-- **Version drift (0.5 -> 0.6 -> 0.7+):** Crate names, asset macros (`asset!()`), router features, and base types changed across minors; always check `Cargo.toml` before writing RSX/router imports.
+- **Version drift (0.5 -> 0.6 -> 0.7+):** Crate names, asset macros (`asset!()`), router features, and base types changed across minors (e.g., `ReadOnlySignal` in 0.6 -> `ReadSignal` in 0.7); always check `Cargo.toml` before writing RSX/router imports.
+- **`BorrowMutError` across `.await` or nested scopes:** Never hold `signal.read()` or `signal.write()` borrow guards across `.await` points or nested calls that touch the same signal — copy/extract the value and drop the guard first.
 - **Calling hooks conditionally:** Just like React, `use_signal` / `use_effect` must run in identical order on every render — never inside `if` or loops.
 - **Mutating signals inside render:** Writing to a signal synchronously during component body evaluation causes infinite re-render loops; mutate inside event handlers or `use_effect`.
 
@@ -78,14 +76,11 @@ Curated post-migration implementation and day-2 maintenance playbooks for Rust d
 
 ## 4. Slint (Declarative Native Desktop & Embedded UI)
 
-### When to pick vs alternatives
-- **Pick Slint** when you want strict separation between declarative UI (`.slint` files) and Rust business logic, fast native rendering, and tiny memory footprint on desktop or embedded devices.
-- **License check (mandatory before picking):** Slint is dual-licensed (GPLv3, Royalty-Free with attribution, or Commercial). Confirm the project's license compatibility in an ADR before adopting.
-- **Counter-proposal:** Pick **Iced** (MIT) for pure-Rust UI with no dual-licensing constraints.
+*Target fit:* Declarative `.slint` UI separated from Rust logic for desktop or embedded targets *(mandatory license review: GPLv3 / Royalty-Free / Commercial)*. *(Framework selection lives in Layer 01 `framework_selector.md`.)*
 
 ### Day-2 maintenance & adding a new feature
 - **Adding a feature:** Declare properties, callbacks, and layout in `ui/<view>.slint` -> compile via `slint-build` in `build.rs` -> bind callbacks in Rust with `ui.on_<callback>(...)` and push collections via `ModelRc<T>` / `VecModel<T>`.
-- **Thread safety:** Update UI from background threads exclusively via `slint::invoke_from_event_loop`, holding only a `Weak<MainWindow>`.
+- **Thread safety & testing:** `VecModel` / Slint UI handles are `!Send` — never mutate them directly from background threads. Update UI exclusively via `slint::invoke_from_event_loop` holding only a `Weak<MainWindow>`, and use `i_slint_backend_testing` for headless UI tests.
 
 ### Real pitfalls & anti-patterns
 - **Strong reference cycles:** Capturing a strong `MainWindow` handle inside `on_<callback>` leaks memory; always downgrade with `ui.as_weak()` before moving into closures.
@@ -98,13 +93,11 @@ Curated post-migration implementation and day-2 maintenance playbooks for Rust d
 
 ## 5. Iced (Pure-Rust Elm-Architecture Native Desktop)
 
-### When to pick vs alternatives
-- **Pick Iced** for MIT-licensed, pure-Rust native desktop apps (like COSMIC Desktop) where explicit unidirectional data flow (`State -> Message -> update -> view`) prevents state bugs.
-- **Counter-proposal:** Pick **egui** for rapid internal tools or **GPUI** for custom ultra-high-density GPU layouts.
+*Target fit:* MIT-licensed, pure-Rust Elm-architecture native desktop apps (`State -> Message -> update -> view`). *(Framework selection lives in Layer 01 `framework_selector.md`.)*
 
 ### Day-2 maintenance & adding a new feature
-- **Check version (0.13 vs 0.14+):** Iced 0.14 changed application builders, `Task` APIs, and widget styling; verify `Cargo.toml` first.
-- **Adding a feature:** Add fields to state -> add variants to `enum Message` -> handle transitions + async `Task::perform` in `update` -> render pure widgets in `view(&self)`.
+- **Check version (0.12 vs 0.13 vs 0.14+):** Iced replaced the `Application` trait (0.12) with the `iced::application(...)` builder (0.13/0.14) and changed `Task` APIs and styling; verify `Cargo.toml` first.
+- **Adding a feature:** Add fields to state -> add variants to `enum Message` -> handle transitions + async `Task::perform` in `update` -> wire ongoing streams/timers/hotkeys via `Subscription` -> render pure widgets in `view(&self)`.
 - **Testing:** Because `update(&mut self, msg: Message)` is plain Rust, unit-test state transitions directly without a GPU or display server.
 
 ### Real pitfalls & anti-patterns
@@ -119,17 +112,16 @@ Curated post-migration implementation and day-2 maintenance playbooks for Rust d
 
 ## 6. egui (Immediate-Mode Internal Tools & Dashboards)
 
-### When to pick vs alternatives
-- **Pick egui** (`eframe`) for internal tools, debuggers, telemetry visualizers, audio/CAD inspectors, or quick cross-platform utilities (including WASM) where iteration speed beats native OS chrome.
-- **Counter-proposal:** Pick **Iced**, **Slint**, or **Tauri v2** for consumer apps requiring rich accessibility, native text/IME polish, or complex theming.
+*Target fit:* Immediate-mode internal tools, debuggers, telemetry visualizers, and quick cross-platform utilities. *(Framework selection lives in Layer 01 `framework_selector.md`.)*
 
 ### Day-2 maintenance & adding a new feature
 - **Core model:** Implement `eframe::App::update(&mut self, ctx, frame)`. UI is rebuilt each frame from current state; no manual observer wiring.
-- **Background work:** Run network/disk work on worker threads communicating via `std::sync::mpsc` / `crossbeam` channels, and call `ctx.request_repaint()` when new data arrives so the UI sleeps at 0% CPU when idle.
+- **Background work & testing:** Run network/disk work on worker threads communicating via `std::sync::mpsc` / `crossbeam` channels, and call `ctx.request_repaint()` when new data arrives so the UI sleeps at 0% CPU when idle. Use `egui_kittest` for headless widget/snapshot testing.
 
 ### Real pitfalls & anti-patterns
 - **ID collisions:** Duplicate labels in the same scope (e.g. multiple "Delete" buttons in a loop) share widget state; wrap dynamic rows in `ui.push_id(item.id, |ui| ...)`.
 - **Continuous 60 FPS spin:** Calling `ctx.request_repaint()` unconditionally every frame burns laptop battery; only request repaints on animations or channel events.
+- **`eframe` persistence breakage:** Changing serde-persisted app state structs across releases silently fails deserialization or resets user preferences unless fields use `#[serde(default)]` or versioned migrations.
 - **Blocking inside `update()`:** Any synchronous I/O inside `update()` freezes the entire window.
 
 ### Clean code & minimal-surface discipline

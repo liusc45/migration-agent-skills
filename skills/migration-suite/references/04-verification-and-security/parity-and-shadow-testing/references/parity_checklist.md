@@ -52,3 +52,6 @@
 - [ ] Real command output attached.
 - [ ] Results per interface.
 - [ ] Recommendation: proceed / fix / stop.
+- [ ] Comparison order follows the plan's static dependency graph (leaf-nodes-up).
+- [ ] Uncovered Edge Cases — Manual Testing Before Cutover section is attached; every row `passed` or user-accepted.
+- [ ] JSONL stage log path is recorded with no unresolved `fail`/`blocked` entries.

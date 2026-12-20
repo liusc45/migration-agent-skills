@@ -14,6 +14,8 @@ license: Apache-2.0
 
 # Migration Security Review
 
+> **Scope:** Canonical **pre-cutover security gate** for every migration (including transition threat modeling and password-hash verification parity). Pair with `security-audit` for deep source-first vulnerability/diff hunting or desktop/IPC/client-side/supply-chain companion reviews.
+
 A migration changes the attack surface even when features stay the same: new boundaries appear (proxy, bindings, dual auth), old protections can be lost in translation (validation, escaping, permission checks), and pipelines get new credentials. This skill reviews those migration-specific risks from a defensive point of view and gates the cutover.
 
 This skill reviews and reports. It does not exploit systems, does not change production, and does not perform cutover steps. Findings are fixed by the maintainers of the code under review; cutover decisions belong to the user.
@@ -25,6 +27,8 @@ This skill reviews and reports. It does not exploit systems, does not change pro
 - What is being migrated (components, languages, infrastructure, pipelines).
 - Assets: user data, credentials, tokens, signing keys, payment or personal data, admin functions.
 - Transition architecture: what runs at the same time (old, new, proxy, shadow path), shared databases, queues.
+- Separate runtime behavior from CI/build tooling and from tests/examples, and state out-of-scope paths. Do not claim components, flows or controls without evidence in the repo.
+- Entry points to enumerate: endpoints, upload surfaces, parsers/decoders, job triggers, admin tooling, logging/error sinks. Each boundary in Step 2 must be reachable from one.
 
 ### Step 2: Trust boundaries introduced by the migration
 
@@ -47,6 +51,7 @@ For each migrated unit, confirm the new code keeps:
 
 - input validation and output encoding;
 - authentication and authorization checks on every path, including admin and internal routes;
+- **password hash verification compatibility** (verify legacy PBKDF2 / bcrypt / argon2 hashes, cost parameters, and prefixes on the new stack without silent mass password resets or algorithm downgrades; rehash transparently on login only if approved);
 - parameterized queries / ORM safety;
 - secret handling (no secrets in code, logs, images or client bundles);
 - rate limiting and resource limits;
@@ -57,7 +62,7 @@ Lost checks are findings even if tests pass, because tests rarely cover abuse ca
 
 ### Step 4: Threat model the transition
 
-For each boundary: attacker, entry point, abuse path, impact, existing control, gap, recommended mitigation. Prioritize by impact and exposure. Use a table:
+For each boundary: attacker, entry point, abuse path, impact, existing control, gap, recommended mitigation. State realistic attacker capabilities from actual exposure and note non-capabilities so severity is not inflated. Prefer a few high-quality abuse paths tied to assets over a generic checklist. Rate likelihood and impact (low/medium/high) with a one-line reason, adjust for existing controls, and name the assumptions that most change the ranking. Ask the user 1-3 targeted questions about exposure, tenancy, authn/authz and data sensitivity; if unanswered, mark dependent mitigations as conditional. Mitigations name a location and control type ("enforce schema at the gateway for upload payloads", not "validate inputs"). Before finishing, confirm every entry point and every boundary appears in at least one threat. Use a table:
 
 | ID | Boundary | Threat / abuse path | Impact | Current control | Gap | Mitigation | Severity |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
@@ -68,7 +73,7 @@ Report each finding with location, evidence, impact, severity (critical, high, m
 
 ### Step 6: Pre-cutover security gate (mandatory)
 
-Before production cutover, complete [references/security_gate.md](references/security_gate.md). The gate fails if any critical or high finding is open, if required checks are unverified, or if rollback and credential revocation are not prepared. Present the result to the user; cutover proceeds only with the user's approval.
+Review each wave against the approved boundaries. Record the affected contract, evidence, severity, owner and retest result. A parity match cannot waive a security failure. Before production cutover, complete [references/security_gate.md](references/security_gate.md). The gate fails if any critical or high finding is open, if required checks are unverified, or if rollback and credential revocation are not prepared. Present the result to the user; cutover proceeds only with the user's approval.
 
 ## References
 

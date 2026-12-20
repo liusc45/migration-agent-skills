@@ -158,6 +158,9 @@ def render_notice(manifest: dict, copied_licenses: list[str]) -> str:
     excl_dirs = ", ".join(f"`{d}/`" for d in manifest["exclude_dirs"])
     excl_globs = ", ".join(f"`{g}`" for g in manifest["exclude_globs"])
 
+    first_layer = manifest["layers"][0]["id"]
+    last_layer = manifest["layers"][-1]["id"]
+
     lines = [
         "# NOTICE — migration-suite",
         "",
@@ -170,7 +173,7 @@ def render_notice(manifest: dict, copied_licenses: list[str]) -> str:
         "",
         f"1. Every nested `SKILL.md` under `references/` was renamed to `{rename_to}`, and internal relative Markdown links pointing to `SKILL.md` were updated to `{rename_to}`.",
         f"2. Test and evaluation directories ({excl_dirs}) and files matching ({excl_globs}) were excluded from the bundle.",
-        "3. A layer `INDEX.md` was generated for each layer (`01-planning` through `05-learning-and-principles`).",
+        f"3. A layer `INDEX.md` was generated for each layer (`{first_layer}` through `{last_layer}`).",
         "",
         "## Bundled skills and upstream attribution",
         "",

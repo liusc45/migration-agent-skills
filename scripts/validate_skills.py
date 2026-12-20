@@ -213,10 +213,36 @@ def check_secrets():
     print(f"secrets: scanned {n} text files")
 
 
+SAFEGUARD_FILES = [
+    "skills/migration-suite/SKILL.md",
+    "skills/modernize-backend/SKILL.md",
+    "skills/paradigm-migration-planner/SKILL.md",
+    "skills/codeigniter-to-rust/SKILL.md",
+    "skills/spring-boot-to-rust/SKILL.md",
+    "skills/parity-and-shadow-testing/SKILL.md",
+    "README.md",
+]
+SAFEGUARD_MARKERS = ["dependency graph", "leaf", "jsonl", "uncovered edge cases"] + [
+    f"`{f}`" for f in ("stage", "file", "line", "error_type", "status", "detail")
+]
+
+
+def check_safeguards():
+    for rel in SAFEGUARD_FILES:
+        text = (ROOT / rel).read_text(encoding="utf-8").lower()
+        for marker in SAFEGUARD_MARKERS:
+            if marker not in text:
+                errors.append(f"{rel}: hard-gate marker missing ({marker})")
+        if rel == "README.md" and "casos límite" not in text:
+            errors.append(f"{rel}: Spanish prompt missing 'Casos límite'")
+    print("safeguards: hard-gate markers checked")
+
+
 def main():
     check_frontmatter()
     check_suite_build_and_structure()
     check_links()
+    check_safeguards()
     check_secrets()
     if errors:
         print(f"\nFAILED: {len(errors)} problem(s)")
