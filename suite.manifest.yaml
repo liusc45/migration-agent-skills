@@ -24,7 +24,7 @@ layers:
     purpose: "Measure baselines, challenge the premise, select concrete target frameworks with a counter-proposal, and classify non-1:1 capabilities before any code is changed."
     skills:
       - name: modernize-backend
-        when: "Backend modernization baseline, Challenge stage, Framework Selector + Counter-Proposal, Laravel <-> Go/Rust playbook, PHP / Laravel / CodeIgniter -> Rust playbook, desktop app migration playbook (Tauri v2, Wails, native Rust GUI), cost model, go/no-go gate."
+        when: "Backend modernization baseline, Challenge stage, Framework Selector + Counter-Proposal, Laravel <-> Go/Rust playbook, PHP / Laravel / CodeIgniter -> Rust playbook, desktop app migration playbook (Tauri v2, Wails, Dioxus, GPUI, native Rust GUI), cost model, go/no-go gate."
         upstream: "Derivative of google/skills migrate-to-rust (Apache-2.0)"
         license: Apache-2.0
         license_file: LICENSE
