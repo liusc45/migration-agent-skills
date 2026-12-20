@@ -55,6 +55,11 @@ Complete this checklist before switching production traffic to the migrated syst
 - [ ] Rollback path tested, including reverting routing at the proxy.
 - [ ] Incident contacts and procedure known.
 
+### Rust/Axum target traps
+- [ ] **`Host` / `Location` header injection:** `http::uri::Authority` accepts `userinfo@host` (e.g. `attacker@evil.com`). Reject userinfo or a malformed `Host` with `400` before any side effects, or build absolute URLs (e.g. `Location`) from an explicit `PUBLIC_BASE_URL`.
+- [ ] **Secret leakage via `#[derive(Debug)]`:** never derive `Debug` on config structs holding `DATABASE_URL`, tokens or API keys; implement a custom redacted `Debug`.
+- [ ] **Async runtime starvation via sync crypto:** never run synchronous BCrypt/Argon2 hashing inside `OnceLock::get_or_init` or directly on Tokio worker threads; offload it to `tokio::task::spawn_blocking` (or precompute valid static dummy hashes).
+
 ## Gate record
 | Date | Scope | Open critical/high | Unverified items | Accepted risks (by user) | Gate result (pass/fail) | Approved by |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- |

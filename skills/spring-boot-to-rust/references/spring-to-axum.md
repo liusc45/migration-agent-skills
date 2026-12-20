@@ -59,6 +59,18 @@ Keep the domain flow and the observable HTTP behavior; rewrite the technical mac
 - If the source has **no** validation, phase 1 accepts the same inputs (empty bodies, null fields, arbitrary lengths). Adding validation is a phase 2 change behind a flag.
 - Keep the error status and body that Spring produced for invalid input.
 
+### Subtle Spring Boot defaults that drift without a live JVM
+
+When parity cannot be checked against a running JVM, add these to the contract inventory and to the G3 manual tests:
+
+| Default | Spring behavior | Parity requirement |
+| --- | --- | --- |
+| `@NotEmpty` | Accepts whitespace-only strings (`"   "`); only `@NotBlank` rejects them | Do not implement `@NotEmpty` as `@NotBlank`. |
+| Hibernate Validator `@Email` | Accepts single-label domains (e.g. `a@b`) and restricts local-part characters differently from naive regexes | Match Hibernate Validator's rules; test `a@b` and unusual local parts. |
+| Missing/wrong JSON `Content-Type` | `415 Unsupported Media Type`, not `400` | Return `415` with the Boot error JSON body. |
+| Unknown route (`404`) / unsupported method (`405`) | Spring `BasicErrorController` JSON body (`timestamp`, `status`, `error`, `path`), plus `Allow` on `405` | Do not return empty or plain-text bodies for router-level `404`/`405`. |
+| Login without explicit max-length validation | `200`/`401` even for passwords > 72 bytes | The BCrypt 72-byte cap must not turn login into `400` unless the source did. |
+
 ## 6. Security, CORS, scheduling, Actuator, config
 
 | Spring | Rust | Notes |

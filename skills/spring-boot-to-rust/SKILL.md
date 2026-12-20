@@ -67,7 +67,7 @@ Then inventory the **HTTP contract** exactly as the running service behaves, not
 
 1. Every route: HTTP method, path as declared (including paths written without a leading `/`, class-level `@RequestMapping`, `server.servlet.context-path`), path/query parameters, request body type.
 2. Every response: status code on success and on each error path, `Content-Type` (a `String` return is `text/plain`; objects are JSON), body shape, field names and casing, `null` fields present or omitted, list ordering.
-3. Default Spring error bodies (`timestamp`, `status`, `error`, `path`), 404 for unknown routes, 405 for wrong methods, 400 for unreadable JSON or type-mismatched path variables.
+3. Default Spring error bodies (`timestamp`, `status`, `error`, `path`), 404 for unknown routes, 405 for wrong methods, 400 for unreadable JSON or type-mismatched path variables. Without a live JVM, also check the subtle defaults table in [references/spring-to-axum.md](references/spring-to-axum.md) (section 5).
 4. Legacy bugs that are observable (wrong messages, 500s from `NullPointerException`, `null` bodies with 200). Record each as a **parity bug**: in phase 1 it is reproduced or explicitly approved as a difference.
 5. Specify the golden request/response pairs (anonymized fixtures, no real customer data) and the table state after each write; capture them after approval, or before approval only from existing logs or an authorized isolated run.
 

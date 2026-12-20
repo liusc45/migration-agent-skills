@@ -60,6 +60,12 @@ For each migrated unit, confirm the new code keeps:
 
 Lost checks are findings even if tests pass, because tests rarely cover abuse cases.
 
+**Rust/Axum target traps** (when the target is Rust/Axum; checklist in [references/security_gate.md](references/security_gate.md)):
+
+- **`Host` / `Location` header injection:** `http::uri::Authority` accepts `userinfo@host` (e.g. `attacker@evil.com`). Reject userinfo or a malformed `Host` with `400` before any side effects, or build absolute URLs (e.g. `Location`) from an explicit `PUBLIC_BASE_URL`.
+- **Secret leakage via `#[derive(Debug)]`:** never derive `Debug` on config structs holding `DATABASE_URL`, tokens or API keys; implement a custom redacted `Debug`.
+- **Async runtime starvation via sync crypto:** never run synchronous BCrypt/Argon2 hashing inside `OnceLock::get_or_init` or directly on Tokio worker threads; offload it to `tokio::task::spawn_blocking` (or precompute valid static dummy hashes).
+
 ### Step 4: Threat model the transition
 
 For each boundary: attacker, entry point, abuse path, impact, existing control, gap, recommended mitigation. State realistic attacker capabilities from actual exposure and note non-capabilities so severity is not inflated. Prefer a few high-quality abuse paths tied to assets over a generic checklist. Rate likelihood and impact (low/medium/high) with a one-line reason, adjust for existing controls, and name the assumptions that most change the ranking. Ask the user 1-3 targeted questions about exposure, tenancy, authn/authz and data sensitivity; if unanswered, mark dependent mitigations as conditional. Mitigations name a location and control type ("enforce schema at the gateway for upload payloads", not "validate inputs"). Before finishing, confirm every entry point and every boundary appears in at least one threat. Use a table:

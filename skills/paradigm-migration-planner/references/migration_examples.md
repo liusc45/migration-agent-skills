@@ -19,7 +19,7 @@ Intent / contract: <observable behavior to preserve, or deliberately drop>
 Options considered: <for gaps: hybrid / external / drop, with trade-offs>
 Decision: <new design or chosen exit>
 Consequences: <effects on users, callers, operations, and parity checks>
-Decision source: explicit user decision (<quote or paraphrase of what the user chose>) | accepted plan default (Accepted recommended plan default upon plan approval — user did not separately vote on this option)
+Decision source: explicit user decision (<quote or paraphrase of what the user chose>) | accepted plan default (Accepted recommended plan default upon plan approval — user did not separately vote on this option) | implementation decision (<technical choice made during coding or review that was not in the plan, e.g. MSRV pin, PUBLIC_BASE_URL, password-length edge policy> — not separately voted)
 Approved by user: <date / reference>
 ```
 
