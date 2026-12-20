@@ -74,7 +74,7 @@ Use the RFC template in [references/templates.md](references/templates.md):
 
 ### Step 5: Approval gate (mandatory)
 
-Present the ICD and RFC and **stop**. Ask the user to approve, request changes, or reject. Record the decision: date, document versions, approved scope, and conditions. Do not start implementation of the new boundaries before approval. If a contract or the design changes later, update the documents and ask again.
+Present the ICD and RFC and **stop**. Ask the user to approve, request changes, or reject. Record the decision: date, document versions, approved scope, and conditions. **Honest ADR attribution:** never present an accepted plan default as an explicit user choice. Each ADR decision line states its source: *explicit user decision* (quote or paraphrase what the user actually chose) or *accepted plan default* ("Accepted recommended plan default upon plan approval — user did not separately vote on this option"). Do not start implementation of the new boundaries before approval. If a contract or the design changes later, update the documents and ask again.
 
 ## Quality checklist
 

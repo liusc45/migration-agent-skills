@@ -38,6 +38,7 @@ Complete this checklist before switching production traffic to the migrated syst
 - [ ] No unsafe deserializers (e.g. pickle or native object serialization) on untrusted input.
 - [ ] Schema validation rejects unexpected or malformed fields as before, or more strictly.
 - [ ] Data classification and encryption in transit/at rest preserved.
+- [ ] Database TLS enabled in client config/`Cargo.toml` (e.g. SQLx `tls-rustls`) and verified by build/tests when the DB requires TLS or production is targeted; a known gap left as "documented only" is an open High finding unless the user explicitly waived TLS for a local-only toy target.
 - [ ] Personal data in shadow logs or comparison stores is redacted and has a retention limit.
 
 ### Permissions / RBAC

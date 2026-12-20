@@ -2,12 +2,12 @@
 
 > **Naming.** "Stage 0" in `modernize-backend` and its references always means *Acquisition, Confirmation & Baseline*. This stage is always written **Etapa 0 — Cartografía** (JSONL `stage: "00-cartografia"`, router Phase 0). Order: checkout acquired → Cartografía (static reading only; nothing is built or executed) → Stage 0 confirmation and baseline → Challenge → plan.
 
-Map the system before deciding anything. The output is one **Cartografía package**: framework detection table, coupling metrics tables, cut map, and data contracts. Inside `migration-suite` the package is the first section of the single plan approval gate. Standalone it is the first section of the blueprint. Wait for explicit approval of the full plan before writing target code, scaffolding or starting per-service execution.
+Map the system before deciding anything. The output is one **Cartografía package**: framework detection table, coupling metrics tables, cut map, and data contracts. Inside `migration-suite` the package is the first section of the single plan approval gate. Standalone it is the first section of the blueprint. **Compact Mode (automatic for small repos: <= 15 source files or <= 2 candidate units):** keep 100% of the mandatory content (Etapa 0, Rules 1–4, Stage Challenge, recommendation vs counter-proposal, G1, G2 JSONL, G3 manual tests, Plan Gate), but use concise tables and short bullets (target <= 250–350 lines / <= 20–25 KB), with no repetitive prose or restating the same finding across sections. Wait for explicit approval of the full plan before writing target code, scaffolding or starting per-service execution.
 
 ## Evidence rules
 
 1. **Trace code, never folder names.** A directory or namespace is only a hypothesis for a candidate boundary. Confirm or refute it with traced edges.
-2. One `[file:line]` per edge. At least two distinct `[file:line]` per boundary claim (Rule 1).
+2. One `[file:line]` per edge. At least two distinct `[file:line]` per boundary claim (Rule 1). Before citing any `[file:line]`, verify the exact 1-indexed line with `nl -ba <file>` (or a line-numbered reader); never count lines visually or guess offsets.
 3. **Dynamic wiring counts.** Follow DI containers, autoload, string-based loaders (`$this->load->model('x')`, facades, `@Autowired`, service locators), event listeners, reflection and routes to their targets. Mark what cannot be resolved statically as `dynamic — lower bound`.
 4. **Look where grep stops:** JSON payloads, DB columns read by another module, wire formats, queues, cron entries, feature flags, other languages reading the same tables.
 5. Before proposing to cut or remove a surprising coupling, read the commits or PRs that introduced it. Cite what the authors wrote and label your own inference.

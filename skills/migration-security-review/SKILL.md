@@ -73,7 +73,7 @@ Report each finding with location, evidence, impact, severity (critical, high, m
 
 ### Step 6: Pre-cutover security gate (mandatory)
 
-Review each wave against the approved boundaries. Record the affected contract, evidence, severity, owner and retest result. A parity match cannot waive a security failure. Before production cutover, complete [references/security_gate.md](references/security_gate.md). The gate fails if any critical or high finding is open, if required checks are unverified, or if rollback and credential revocation are not prepared. Present the result to the user; cutover proceeds only with the user's approval.
+Review each wave against the approved boundaries. Record the affected contract, evidence, severity, owner and retest result. A parity match cannot waive a security failure. Before production cutover, complete [references/security_gate.md](references/security_gate.md). The gate fails if any critical or high finding is open, if required checks are unverified, or if rollback and credential revocation are not prepared. **Database TLS is never "documented only":** if the database requires TLS (for example `ssl-mode=REQUIRED` / `sslmode=require`) or a production database is targeted, enable the driver TLS feature in `Cargo.toml`/config (for SQLx, `tls-rustls` or `tls-native-tls`) and verify it builds (`cargo check`, `clippy`, `test`), or keep it as a blocking **High** finding until resolved. Only an explicit user waiver for a local-only toy target allows otherwise. Present the result to the user; cutover proceeds only with the user's approval.
 
 ## References
 
