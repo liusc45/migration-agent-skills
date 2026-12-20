@@ -16,6 +16,7 @@ Keep existing UI behavior unless the change is explicitly approved. Verify the s
   3. Grant the minimum required permissions in `src-tauri/capabilities/*.json` and call it from the frontend via `invoke("cmd_name", { ... })` (or typed bindings via `tauri-specta`).
 - **State & async:** Manage shared state with `app.manage(AppState::new())` and `State<'_, AppState>`. Use `async fn` commands for I/O so the main UI thread never freezes.
 - **Frontend toolchain:** build the web UI with **Vite+ (`vp`) and Bun (>= 1.5)**: `bun install`, `vp dev`, `vp check`, `vp build`; set `beforeDevCommand`/`beforeBuildCommand` in `tauri.conf.json` accordingly. Capabilities stay least-privilege (`core:default` plus needed commands, no wildcard `shell`/`fs`/`http`), and CSP uses `script-src 'self'` without `'unsafe-inline'`.
+- **Frontend build gotchas (verified):** the Tauri CLI runs `beforeBuildCommand` from the workspace root, so use `bun run --cwd ui build` instead of `cd ../ui`; keep `node_modules`/`dist` in `.gitignore` or `ignorePatterns` and add `src/vite-env.d.ts` (`/// <reference types="vite/client" />`) so `vp check` passes cleanly; the Bun installer needs `unzip` on minimal Linux; RHEL 9 / Rocky 9 cannot build or run Tauri v2 natively (no `webkit2gtk4.1-devel`/`libsoup3-devel`, `glib 2.68.4 < 2.70`), so build Linux packages in a Debian 12+ / Ubuntu 22.04+ container.
 - **Testing:** Test domain modules with standard `cargo test`; test IPC/window integration with `tauri::test::mock_builder()` (requires `tauri = { version = "2", features = ["test"] }` in `[dev-dependencies]`).
 
 ### Real pitfalls & anti-patterns
@@ -23,6 +24,7 @@ Keep existing UI behavior unless the change is explicitly approved. Verify the s
 - **Production CSP & async locks:** Never ship `"app": { "security": { "csp": null } }` in production; never hold a `std::sync::Mutex` guard across an `.await` inside an `async fn` command.
 - **Returning non-serializable errors:** `anyhow::Error` does not implement `Serialize`; define a compact `AppError` enum with `thiserror` + `Serialize`.
 - **Serde camelCase mismatch:** Tauri automatically converts Rust `snake_case` parameter names to JS `camelCase` in `invoke()` unless `#[tauri::command(rename_all = "snake_case")]` is set.
+- **Clippy `expect_used` in tests (Rust 1.100+):** a global `expect_used = "deny"` in `Cargo.toml` `[lints.clippy]` also fails `#[cfg(test)]`; use `#![deny(clippy::unwrap_used, clippy::expect_used)]` in production code with `#[cfg_attr(test, allow(...))]`, and check for unused dependencies.
 - **Command visibility in `lib.rs`:** Do not mark `#[tauri::command]` functions `pub` at crate root (`lib.rs`) due to `__cmd__*` macro collisions; keep `pub` commands in submodules (e.g. `commands::foo`).
 - **Over-broad filesystem/shell capabilities:** Never grant `fs:allow-read-text-file` on `**` or unconstrained shell execution; scope every capability to exact paths/commands.
 

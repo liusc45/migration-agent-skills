@@ -98,6 +98,11 @@ Desktop/system plugins include updater, dialog, file system, shell, process, ope
 ### Frontend toolchain: Vite+ (`vp`) with Bun
 - Build the Tauri v2 (or Wails) web frontend with **Vite+ (`vp`) and Bun (>= 1.5)** instead of plain Vite + npm: `bun install`, `vp dev`, `vp check` (format, lint, types) and `vp build`. Existing Vite projects can move with `vp migrate`. Commit `bun.lock`.
 - In `src-tauri/tauri.conf.json`, point `build.beforeDevCommand` to `bun run dev` (or `vp dev`), `build.beforeBuildCommand` to `bun run build` (or `vp build`), `build.devUrl` to the Vite+ dev server and `build.frontendDist` to the `dist` output.
+- **`beforeBuildCommand` working directory:** the Tauri CLI runs it from the workspace root (where `src-tauri/` lives), so `cd ../ui && bun run build` fails. With the frontend in `ui/`, use `"beforeBuildCommand": "bun run --cwd ui build"` (the `build` script runs `vp build`); apply the same to `beforeDevCommand`.
+- **`vp check` hygiene:** keep `node_modules/` and `dist/` in `.gitignore` or add them to `ignorePatterns`; otherwise `vp check` scans `node_modules` and reports thousands of false errors. Add `src/vite-env.d.ts` with `/// <reference types="vite/client" />` (or a `declare module "*.css";`) so `import "./styles.css"` passes `vp check`.
+- **Bun on minimal Linux:** the Bun installer needs `unzip` preinstalled (install it first in minimal images/containers).
+- **Linux build hosts (RHEL 9 / Rocky 9):** Tauri v2 does not build or run natively there (`webkit2gtk4.1-devel` and `libsoup3-devel` are unavailable; only `webkit2gtk-4.0` ships, and `glib 2.68.4 < 2.70`). For Linux CI/builds use a Debian 12+ or Ubuntu 22.04+ container (or a Fedora release with `webkit2gtk4.1-devel`).
+- **Clippy on Rust 1.100+:** a global `expect_used = "deny"` under `[lints.clippy]` in `Cargo.toml` also applies to `#[cfg(test)]` code. Prefer `#![deny(clippy::unwrap_used, clippy::expect_used)]` on the production crate root plus `#[cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]`, and remove unused dependencies (`cargo machete`/`cargo udeps` or manual review).
 
 ### Electron -> Tauri v2 migration gotchas
 - **No Node.js in the frontend:** renderer code that uses `fs`, `path`, `child_process`, native addons, or other Node APIs must move to Rust commands or official plugins.
@@ -217,6 +222,15 @@ Before cutover, audit the desktop app with the Layer 04 `security-audit` compani
 - `references/04-verification-and-security/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md` — IPC commands, deep links / protocol handlers, WebView bridges, updaters, privileged helpers, and local daemons.
 - `references/04-verification-and-security/security-audit/CLIENT-SIDE.md` — browser-side behavior inside WebView apps (DOM sinks, `postMessage`, origins, storage).
 - `references/04-verification-and-security/security-audit/SUPPLY-CHAIN-AND-RELEASE.md` — update authenticity and release pipeline.
+
+**Electron / IPC and SSH checks** (source audit and migrated target):
+- No encryption keys hardcoded in config, main process or renderer bundles.
+- No unused ("dead") IPC channels that still allow arbitrary file read/write; remove them or gate them like live channels.
+- `shell.openExternal` (and Tauri opener/shell equivalents) only opens an allowlist of schemes and domains.
+- Renderer `sandbox` is not `false` (context isolation and `nodeIntegration: false` kept) unless the user accepts a recorded exception.
+- CSP is restrictive (no `unsafe-inline`/`unsafe-eval`, no wildcard sources).
+- SSH host keys are verified against `known_hosts`/pinned fingerprints; never disable verification or accept unknown keys blindly.
+- Legacy encrypted secrets/config formats are migrated safely: unknown or unreadable legacy values fail closed with a clear error instead of crashing the app.
 
 Desktop access checks: a fresh install with an empty local database has a working Day-0 path to create and log in the first administrator; every write command enforces the caller's role (never discard the session/actor); role downgrade or deactivation revokes open sessions; login attempts are rate-limited.
 

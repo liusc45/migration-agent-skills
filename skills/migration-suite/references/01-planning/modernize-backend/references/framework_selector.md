@@ -85,3 +85,5 @@ Include this block in every migration plan before the plan-validation gate:
 ```
 
 Do not present a strawman counter-proposal. Every counter-proposal must be a viable engineering option that a competent architect could defend.
+
+**Ordering rule (Rule 2).** Never put a full migration or rewrite (for example to Tauri v2 or Rust) as the recommended Option 1 when no real measured metrics justify it. Evaluate first whether optimizing or fixing the current stack in place solves the measured pain; a full migration becomes Option 1 only when baseline metrics show the in-place path cannot meet the target.

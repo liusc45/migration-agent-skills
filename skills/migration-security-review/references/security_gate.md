@@ -46,6 +46,15 @@ Complete this checklist before switching production traffic to the migrated syst
 - [ ] Default is deny where the old system denied.
 - [ ] Service accounts have least privilege; no shared broad accounts introduced.
 
+### Desktop Electron / IPC and SSH
+- [ ] No encryption keys hardcoded in config, main process or renderer bundles.
+- [ ] No unused ("dead") IPC channels that still allow arbitrary file read/write.
+- [ ] `shell.openExternal` (and Tauri opener/shell equivalents) restricted to an allowlist of schemes and domains.
+- [ ] Renderer `sandbox` is not `false`; context isolation on and `nodeIntegration` off.
+- [ ] CSP is restrictive (no `unsafe-inline`/`unsafe-eval`, no wildcard sources).
+- [ ] SSH host keys verified against `known_hosts` or pinned fingerprints; verification never disabled and unknown keys never accepted blindly.
+- [ ] Legacy encrypted secrets/config formats migrate safely: unreadable legacy values fail closed with a clear error, never crash.
+
 ### Day-0 bootstrap, sessions and time zones
 - [ ] Clean/empty database: the first privileged user can be created and can log in through a working Day-0 bootstrap path (not dead code).
 - [ ] Every write command/endpoint/IPC handler enforces RBAC server-side; no discarded actor (`let _ = ...`); tested with an unauthorized role.

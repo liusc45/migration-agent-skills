@@ -30,6 +30,9 @@ equivalent — **never** IEEE `f64` as the source of truth for money).
       or optimistic locking with a `version` column.
 - [ ] Stock decrements are atomic (`UPDATE … SET stock = stock - n WHERE
       stock >= n`) and the `0` rows case is handled.
+- [ ] Stock is locked inside the sale transaction so concurrent sales
+      cannot oversell: `SELECT … FOR UPDATE` on Postgres/MySQL, or
+      `BEGIN IMMEDIATE` on SQLite.
 - [ ] Load-test N terminals selling the same SKU at once.
 
 ## Hardware
@@ -46,6 +49,9 @@ equivalent — **never** IEEE `f64` as the source of truth for money).
 
 - [ ] Rules vary by country and state. In Mexico this includes IVA, IEPS,
       CFDI 4.0, and invoicing through a PAC.
+- [ ] The server recomputes every sale total, discount and tax from product
+      prices and quantities; never trust totals or tax amounts sent by the
+      client/terminal.
 - [ ] Rounding must match the current system ticket-for-ticket.
 - [ ] Property-test tax and discount calculations (`proptest`) with fixtures
       from production tickets.

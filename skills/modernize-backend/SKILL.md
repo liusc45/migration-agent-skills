@@ -89,6 +89,8 @@ go-anything version       # expected 0.3.0
 
 **Headless `agy` runs.** When invoking `agy` headless with `command(*)` permissions, tell it explicitly in the prompt to read and write files through shell commands (`cat`, `sed -n`, `nl -ba`, heredocs), or grant `read_file`; otherwise a denied `read_file` can make it exit `0` with empty stdout and no error. Treat an empty-stdout exit-0 run as a failure and rerun it.
 
+**Headless Codex CLI runs.** Run Codex non-interactively as `codex exec --disable hooks -s read-only "<prompt>"` so external/user hooks cannot block or stall the headless run, and keep the read-only sandbox during planning.
+
 If a CLI is missing, tell the user and propose the pinned install (`npm install -g rust-anything` or `cargo install rust-anything`; `go install github.com/erwin-rs/go-anything/cmd/go-anything@v0.3.0`). Do not install software without the user's OK. If the user declines or the install fails, continue with the manual equivalents: profilers and the test suite for measurement, the project's own test suite plus a replay script of recorded inputs/outputs for parity, and say in the plan which checks are manual.
 
 After the confirmation gate, measure the **current** system on representative load (production-like payloads, concurrency, and cache behavior — not a hello-world endpoint):
