@@ -30,19 +30,19 @@ Pull Request Opened
     │
     ▼
 ┌─────────────────┐
-│   LINT CHECK     │  eslint, prettier
+│   LINT CHECK     │  vp check (format, lint)
 │   ↓ pass         │
-│   TYPE CHECK     │  tsc --noEmit
+│   TYPE CHECK     │  vp check (types)
 │   ↓ pass         │
-│   UNIT TESTS     │  jest/vitest
+│   UNIT TESTS     │  vp test (Vitest)
 │   ↓ pass         │
-│   BUILD          │  npm run build
+│   BUILD          │  vp build
 │   ↓ pass         │
 │   INTEGRATION    │  API/DB tests
 │   ↓ pass         │
 │   E2E (optional) │  Playwright/Cypress
 │   ↓ pass         │
-│   SECURITY AUDIT │  npm audit
+│   SECURITY AUDIT │  bun audit
 │   ↓ pass         │
 │   BUNDLE SIZE    │  bundlesize check
 └─────────────────┘
@@ -52,6 +52,8 @@ Pull Request Opened
 ```
 
 **No gate can be skipped.** If lint fails, fix lint — don't disable the rule. If a test fails, fix the code — don't skip the test.
+
+**Frontend toolchain (migration-suite v6):** frontend installs, checks, tests and builds use **Vite+ (`vp`) with Bun** (`bun install --frozen-lockfile`, `vp check`, `vp test`, `vp build`; `bunx` instead of `npx`). Existing Vite projects can move with `vp migrate`; commit `bun.lock`. Inside an existing pipeline, switch its frontend steps in place rather than replacing the CI system.
 
 ## GitHub Actions Configuration
 
@@ -76,25 +78,23 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-          cache: 'npm'
+
+      - uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Type check
-        run: npx tsc --noEmit
+      - name: Lint and type check (Vite+)
+        run: vp check
 
       - name: Test
-        run: npm test -- --coverage
+        run: vp test -- --coverage
 
       - name: Build
-        run: npm run build
+        run: vp build
 
       - name: Security audit
-        run: npm audit --audit-level=high
+        run: bun audit --audit-level=high
 ```
 
 ### With Database Integration Tests
@@ -122,14 +122,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-          cache: 'npm'
-      - run: npm ci
+
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
       - name: Run migrations
-        run: npx prisma migrate deploy
+        run: bunx prisma migrate deploy
         env:
           DATABASE_URL: postgresql://ci_user:${{ secrets.CI_DB_PASSWORD }}@localhost:5432/testdb
       - name: Integration tests
-        run: npm run test:integration
+        run: bun run test:integration
         env:
           DATABASE_URL: postgresql://ci_user:${{ secrets.CI_DB_PASSWORD }}@localhost:5432/testdb
 ```
@@ -146,14 +147,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-          cache: 'npm'
-      - run: npm ci
+
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
       - name: Install Playwright
-        run: npx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium
       - name: Build
-        run: npm run build
+        run: vp build
       - name: Run E2E tests
-        run: npx playwright test
+        run: bunx playwright test
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
@@ -184,7 +186,7 @@ Agent fixes → pushes → CI runs again
 **Key patterns:**
 
 ```
-Lint failure → Agent runs `npm run lint -- --fix` and commits
+Lint failure → Agent runs `vp check --fix` and commits
 Type error  → Agent reads the error location and fixes the type
 Test failure → Agent follows debugging-and-error-recovery skill
 Build error → Agent checks config and dependencies
@@ -204,7 +206,7 @@ deploy-preview:
   steps:
     - uses: actions/checkout@v6
     - name: Deploy preview
-      run: npx vercel --token=${{ secrets.VERCEL_TOKEN }}
+      run: bunx vercel --token=${{ secrets.VERCEL_TOKEN }}
 ```
 
 ### Feature Flags
@@ -270,7 +272,7 @@ jobs:
           # Deploy the specified previous version. Pass the input through env,
           # never interpolate it into the script (shell injection). The runner
           # has no Vercel login, so the CLI needs the token explicitly.
-          npx vercel rollback "$VERSION" --token "$VERCEL_TOKEN" --yes
+          bunx vercel rollback "$VERSION" --token "$VERCEL_TOKEN" --yes
 ```
 
 ## Environment Management
@@ -341,27 +343,30 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
-        with: { node-version: '22', cache: 'npm' }
-      - run: npm ci
-      - run: npm run lint
+        with: { node-version: '22' }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: vp check
 
   typecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
-        with: { node-version: '22', cache: 'npm' }
-      - run: npm ci
-      - run: npx tsc --noEmit
+        with: { node-version: '22' }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: vp check
 
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
-        with: { node-version: '22', cache: 'npm' }
-      - run: npm ci
-      - run: npm test -- --coverage
+        with: { node-version: '22' }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: vp test -- --coverage
 ```
 
 ## Common Rationalizations
@@ -395,3 +400,8 @@ After setting up or modifying CI:
 - [ ] Secrets are stored in the secrets manager, not in code
 - [ ] Deployment has a rollback mechanism
 - [ ] Pipeline runs in under 10 minutes for the test suite
+
+## References (migration-suite v6)
+
+- [references/rust-go-container-ci-and-deploy.md](references/rust-go-container-ci-and-deploy.md) — brownfield-first detection of existing proxy/ingress, orchestration and CI; one-command three-container CI matrix (Debian 13+ trixie, Ubuntu 26.04+ LTS, Alpine 3.25+ musl); greenfield multi-stage Dockerfiles and Caddy + Coraza WAF + CrowdSec.
+- [references/helm-charts.md](references/helm-charts.md) — audit and edit existing Helm charts in place, editable Rust/Go templates (probes, resources, securityContext, graceful shutdown, OTel, canary), and mandatory Helm validation gates.

@@ -98,3 +98,7 @@ peeling routes while the canary is already red.
 5. Step up only while the budget is intact.
 6. At go/no-go, either proceed, hold the hybrid, or roll back —
    using the same triggers, not a new gut feel.
+
+## Before/after performance & observability gate
+
+Before go/no-go, compare old and new under the same load with OpenTelemetry traces/metrics on the new service (`tracing-opentelemetry` + OTLP for Rust) and `oha` or `k6` p50/p95/p99 latency and error-rate measurements. The full gate, thresholds and evidence rules live in Layer 04 `parity-and-shadow-testing` (Performance & observability gate).

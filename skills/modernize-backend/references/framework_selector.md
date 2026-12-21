@@ -24,7 +24,7 @@ For a non-application migration compare concrete platform, schema or pipeline al
 
 **Cross-platform fullstack Rust UI (Dioxus):** one Rust codebase targets desktop, web (WASM/SSR), and mobile (iOS/Android). Use **Dioxus Desktop / WebView** mode for production; treat **Dioxus Native (Blitz)** as Tier 2 until verified. Choose Dioxus over Tauri v2 when the team wants 100% Rust and shared types/server functions across platforms; choose Tauri v2 (or Wails for a Go backend) when a large, proven JS/TS frontend should be kept. See the Dioxus deep-dive in [desktop_migration.md](desktop_migration.md).
 
-**GPU-rendered Rust UI (GPUI):** choose GPUI over Tauri v2 when there is no JS/TS frontend worth keeping (or the UI is being redesigned anyway) and the priority is frame latency, memory, and identical rendering on every desktop OS without WebView drift. Choose Tauri v2 when an existing web frontend, npm libraries, and web accessibility semantics should be reused. See the GPUI deep-dive in [desktop_migration.md](desktop_migration.md).
+**GPU-rendered Rust UI (GPUI):** choose GPUI over Tauri v2 when there is no JS/TS frontend worth keeping (or the UI is being redesigned anyway) and the priority is frame latency, memory, and identical rendering on every desktop OS without WebView drift. Choose Tauri v2 when an existing web frontend, npm libraries, and web accessibility semantics should be reused. Tauri v2 + Vite+ (`vp`) + Bun is the default desktop target; GPUI is the advanced option for extreme performance (see the GPUI deep-dive in [desktop_migration.md](desktop_migration.md)).
 
 ## Rust Backend, Data-Layer & Web UI Options (Quick Reference)
 

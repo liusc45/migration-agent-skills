@@ -104,6 +104,15 @@ Agree thresholds with the user before running. Every stage requires the graph, t
 | Open manual edge cases | 0 (passed or user-accepted) |
 | Unresolved `fail`/`blocked` JSONL entries | 0 |
 
+### Performance & observability gate (before cutover)
+
+Behavioral parity is not enough: cutover also needs production-grade performance and observability proof, measured **before** (old system) and **after** (new system) under the same load, environment and dataset.
+
+- **Instrumentation:** the new Rust service exports traces and metrics through OpenTelemetry (`tracing` + `tracing-opentelemetry` + `opentelemetry-otlp`, W3C `traceparent` propagation); Go uses the OpenTelemetry Go SDK. Keep the telemetry backend the environment already uses. Trace context must cross the existing proxy/ingress and both stacks.
+- **Load comparison:** drive the same representative scenario (not `/health`) against old and new with `oha` (e.g. `oha -z 60s -c 50 --latency-correction http://old/...` and the same for new) or `k6` (e.g. a script with `thresholds: { http_req_duration: ['p(95)<...'], http_req_failed: ['rate<...'] }`, output with `--summary-export`). Record p50/p95/p99 latency, throughput, error rate, CPU and RSS.
+- **Gate:** new p95/p99 within the agreed budget versus old (or the SLO), error rate not higher than old by more than the agreed delta, and traces/metrics visible for every migrated route. Vet the measurement with `benchmark-checklist` (warm-up, repetitions, same hardware).
+- **Evidence:** attach the commands and raw summaries to the parity report and log the result in the JSONL stage log (`error_type: "perf_regression"` on failures). Missing measurements are `unknown — measure X` and block cutover.
+
 ### Step 7: Automatic rollback triggers
 
 During canary or cutover, roll back automatically (or alert for immediate manual rollback where automation is not available) when:

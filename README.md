@@ -1,5 +1,7 @@
 # migration-agent-skills
 
+**Suite version: v6** — GPUI as the advanced native desktop option alongside the default Tauri v2 + Vite+ (`vp`) + Bun; brownfield-first detection of existing Nginx/ingress, Kubernetes/Helm and CI pipelines with in-place modification; a dedicated editable Helm reference; a one-command three-container CI matrix (Debian 13+ trixie, Ubuntu 26.04+ LTS, Alpine 3.25+ musl); a before/after OpenTelemetry + `oha`/`k6` performance gate; greenfield multi-stage Dockerfiles with Caddy + Coraza WAF + CrowdSec; and Vite+ (`vp`) + Bun for frontend CI steps.
+
 Use [`migration-suite`](skills/migration-suite/SKILL.md) to decide what to migrate, what to keep, and how to prove that behavior survives the change. It works across applications, libraries, desktop clients, pipelines and data migrations. **One registered skill routes 24 bundled playbooks across six layers.**
 
 ```bash

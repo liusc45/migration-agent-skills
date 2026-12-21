@@ -39,6 +39,8 @@
 | Unexplained mismatches | 0 | | |
 | Error rate new vs old | | | |
 | p95 / p99 latency new vs old | | | |
+| p50 latency new vs old (`oha` / `k6`, same load) | | | |
+| OpenTelemetry traces/metrics visible for migrated routes | yes | | |
 | Sample size / duration | | | |
 
 ## Automatic rollback

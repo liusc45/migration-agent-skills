@@ -109,7 +109,7 @@ layers:
         license: MIT
         license_file: licenses/go-agent-skills-MIT.txt
       - name: ci-cd-and-automation
-        when: "Non-Go CI/CD migrations, feature-flag staged rollouts, and rollback automation (use go-ci for Go pipelines)."
+        when: "Non-Go CI/CD migrations, feature-flag staged rollouts, and rollback automation (use go-ci for Go pipelines). Brownfield-first: detect existing proxy/ingress (Nginx, Apache, HAProxy, Traefik, Envoy, Kubernetes Ingress/Gateway API), orchestration (Kubernetes, Helm, Kustomize, Compose, systemd) and CI (GitHub Actions, GitLab CI, Jenkins, Azure, Bitbucket, CircleCI) and modify them in place; one-command three-container matrix (Debian 13+ trixie, Ubuntu 26.04+ LTS, Alpine 3.25+ musl); dedicated Helm chart audit/edit and validation gates; greenfield deploy templates with Caddy + Coraza WAF + CrowdSec."
         upstream: "addyosmani/agent-skills (MIT, Copyright 2025 Addy Osmani)"
         license: MIT
         license_file: licenses/addyosmani-agent-skills-MIT.txt
@@ -119,7 +119,7 @@ layers:
     purpose: "Prove behavioral equivalence, validate benchmarks, and audit security before cutover."
     skills:
       - name: parity-and-shadow-testing
-        when: "Run A/B response diffing, shadow traffic replay, and canary verification, seam data-contract parity and the independent adversarial pass."
+        when: "Run A/B response diffing, shadow traffic replay, and canary verification, seam data-contract parity, the before/after performance & observability gate (OpenTelemetry + oha/k6 p50/p95/p99 and error rate), and the independent adversarial pass."
         upstream: "Original to this repository"
         license: Apache-2.0
         license_file: LICENSE

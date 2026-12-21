@@ -13,6 +13,10 @@ Pick the target from [framework_selector.md](framework_selector.md) (desktop row
 - **Optimize in place:** upgrade Electron, enable sandbox + context isolation, lazy-load windows, trim bundled Chromium/Node work, audit background timers.
 - **Choose Path A if:** the app depends on exact Chromium behavior (WebRTC, codecs, extensions, DevTools), the measured pain is one hot path, or signing/updater migration risk outweighs the RAM/bundle savings.
 
+### Default desktop target (v6)
+
+**Tauri v2 + Vite+ (`vp`) + Bun is the default desktop target** for fast delivery, the full web ecosystem and accessibility semantics, and small-to-medium teams. **GPUI is the advanced native Rust option** (see the GPUI deep-dive), chosen only when the app needs extreme performance and the team accepts its costs.
+
 ### Path B: WebView shell — Tauri v2 (Rust) or Wails (Go)
 - **Rust `Tauri v2`** ([v2.tauri.app](https://v2.tauri.app/)): reuses the existing React/Vue/Svelte/vanilla frontend; Rust commands replace the Electron main process; typed IPC, capability-based permissions, measure installer size and RAM against the baseline.
 - **Go `Wails`:** same OS-WebView model with a Go backend and generated JS/TS bindings; choose when the team iterates faster in Go.
@@ -128,6 +132,8 @@ Desktop/system plugins include updater, dialog, file system, shell, process, ope
 - **Risks:** per-OS WebView differences, Linux WebKitGTK baseline, plugin permission sprawl, and updater migration for installed users.
 
 ## GPUI Deep-Dive: GPU-Rendered Rust UI without HTML or WebView
+
+**Positioning (v6):** GPUI is the *advanced* native Rust desktop option alongside the default Tauri v2 + Vite+ (`vp`) + Bun. Consider it when the app requires extreme performance — GPU rendering targeting 120 FPS, roughly ~290 MB RAM versus multi-GB Electron footprints, sub-second cold start, and no garbage-collection pauses (figures reported for GPUI-based rewrites such as Discord's Project Phoenix desktop client, which replaces Electron; re-measure on your own app and OS matrix) — **and** the team can absorb **pre-1.0 API churn**, the experimental maturity of **AccessKit**-based accessibility, and embedding OS webviews whenever web content must be shown inside the app. Otherwise keep Tauri v2 + Vite+ + Bun.
 
 Reference: [gpui.rs](https://gpui.rs/), [zed-industries/gpui](https://github.com/zed-industries/gpui), and [`gpui` on crates.io](https://crates.io/crates/gpui) (pre-1.0, Apache-2.0). **Verify current crate version, companion crate names (e.g., `gpui-component`), and API stability on crates.io before locking a target.**
 

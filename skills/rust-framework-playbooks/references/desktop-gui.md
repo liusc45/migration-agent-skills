@@ -4,6 +4,8 @@ Keep existing UI behavior unless the change is explicitly approved. Verify the s
 
 ---
 
+**Default vs advanced (v6):** **Tauri v2 + Vite+ (`vp`) + Bun** is the default desktop target (fast delivery, web ecosystem and accessibility, small-to-medium teams). **GPUI** is the advanced native option for extreme performance (120 FPS GPU rendering, ~290 MB RAM vs multi-GB Electron, sub-second cold start, no GC pauses) when the team accepts pre-1.0 API churn, experimental AccessKit accessibility maturity, and OS webviews for embedded web content. Linux builds follow the three-container matrix in Layer 03 `ci-cd-and-automation` → `references/rust-go-container-ci-and-deploy.md`.
+
 ## 1. Tauri v2 (Web UI + Rust Core, Desktop & Mobile)
 
 *Target fit:* Electron migrations or desktop (+ mobile) apps reusing an existing React/Vue/Svelte/Solid frontend. *(Framework selection lives in Layer 01 `framework_selector.md`.)*
