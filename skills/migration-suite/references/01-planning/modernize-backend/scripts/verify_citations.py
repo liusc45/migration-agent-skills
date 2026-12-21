@@ -298,7 +298,7 @@ def bind_anchors(line: str):
         elif spans and tail_clean and "(" not in tail_clean and ")" not in tail_clean and "|" not in tail_clean \
                 and not re.search(r"[.;:!?]", tail_clean) and len(tail_clean.split()) <= 4 \
                 and not any(w.lower() in CONNECTOR_STOP for w in tail_clean.split()):
-            # short prose bridge, e.g. "`admin_passwd` default [debian/odoo.conf:6]"
+            # short prose bridge, e.g. "`admin_passwd` default [config/app.conf:6]"
             run_txt = [spans[-1][2]]
             per = [list(run_txt) for _ in group]
             how = "near"
