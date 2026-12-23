@@ -24,7 +24,7 @@ layers:
     purpose: "Run Etapa 0 — Cartografía (framework detection, coupling cut map, data contracts), then measure baselines, challenge the premise, select concrete target frameworks with a counter-proposal, and classify non-1:1 capabilities before any code is changed."
     skills:
       - name: modernize-backend
-        when: "Etapa 0 — Cartografía contract (`references/cartografia.md`), backend/desktop/hot-path baseline measurement, Evidence-Based Architecture Diagnosis, Challenge stage, Impact-Driven Prioritization, Framework Selector + Counter-Proposal, Laravel/PHP/Desktop playbooks, cost model, and Go/No-Go gate (use migration-suite as the sole multi-layer orchestrator)."
+        when: "Etapa 0 — Cartografía contract (`references/cartografia.md`), backend/desktop/hot-path baseline measurement, Evidence-Based Architecture Diagnosis, Challenge stage, Impact-Driven Prioritization, Framework Selector + Counter-Proposal, Laravel/PHP, desktop, and VB6/VBA/VB.NET with Access or SQL Server playbooks, cost model, and Go/No-Go gate (use migration-suite as the sole multi-layer orchestrator)."
         upstream: "Derivative of google/skills migrate-to-rust (Apache-2.0)"
         license: Apache-2.0
         license_file: LICENSE

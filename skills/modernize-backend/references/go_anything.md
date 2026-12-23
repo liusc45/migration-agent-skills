@@ -2,7 +2,7 @@
 
 [`go-anything`](https://github.com/erwin-rs/go-anything) (MIT, CLI v0.3.0) ports or rewrites code in Go and checks behavior against the original by capturing and comparing evidence. The upstream workflow skill is bundled at [`go-anything/SKILL.md`](https://github.com/liusc45/migration-agent-skills/blob/main/skills/go-anything/SKILL.md).
 
-**Gate:** `modernize-backend` is the orchestrator; `go-anything` is an executor that runs only approved verdicts. Its instruction to "take the port through implementation, verification, and delivery" for a whole app applies only **after** the user validates the plan. Stage 0 (baseline), Stage Challenge and the Stage 1 blueprint must be done and **validated by the user** before writing Go or capturing candidate evidence for a port. Before validation, `go-anything inventory` (read-only) may feed Stage 0/1, within the Stage 0 confirmation gate for executing cloned code.
+**Gate:** Inside `migration-suite`, `migration-suite` is the sole 6-layer orchestrator (standalone: `modernize-backend` is the orchestrator); `go-anything` is an executor that runs only approved verdicts. Its instruction to "take the port through implementation, verification, and delivery" for a whole app applies only **after** the user validates the plan. Stage 0 (baseline), Stage Challenge and the Stage 1 blueprint must be done and **validated by the user** before writing Go or capturing candidate evidence for a port. Before validation, `go-anything inventory` (read-only) may feed Stage 0/1, within the Stage 0 confirmation gate for executing cloned code.
 
 ## Install
 
