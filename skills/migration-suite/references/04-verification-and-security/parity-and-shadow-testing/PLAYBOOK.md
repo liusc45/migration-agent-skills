@@ -71,6 +71,12 @@ Check relationships before masking IDs and ordering. Preserve authorization deci
 - Fix the new system for real bugs; rerun the full set, not only the failing case.
 - Log every stage, including each comparison, in a JSONL stage log: one JSON object per line with exactly `stage`, `file`, `line`, `error_type`, `status`, `detail` (`null` for inapplicable `file`/`line`, `error_type: "none"` on passes, `status` one of `pass|fail|fixed|blocked|skipped|manual`), ending with a summary line. Use `error_type` values `parity_mismatch`, `nondeterminism`, `environment`, `approved_difference`, `uncovered_edge_case`. Before plan approval print it as a fenced `jsonl` block in chat; afterwards append to `migration_log.jsonl`.
 
+### Corpus-first parity, runtime conformance and intentional divergence
+
+- **Live upstream as spec.** When migrating an actively maintained system, treat the live upstream `main` (not an old release snapshot) as the behavioral spec, and re-sync the corpus when upstream changes.
+- **Explicit divergence rule.** Diverge from legacy behavior only for a proven legacy bug, a crash or hang, or a target extension approved by the user. Mark every divergence in code with a comment starting `Unlike the legacy implementation,`, give the rationale, add a dedicated fixture that covers it, and list it as an approved difference.
+- **Compiler / transformer / engine parity.** Prefer a shared fixture corpus with golden snapshots (e.g. `insta`, updated through the tool's review flow, never hand-edited to force a pass), paired with **before-vs-after runtime execution** of each fixture (Sprout-style), including multi-step or sequential state renders. Compare emitted output and runtime behavior of the original and compiled/transformed result; internal unit tests alone are not parity evidence.
+
 ### Legacy-DB upgrade & dirty-data gate (mandatory when a database schema changes)
 
 A migration run that passes on a fresh database proves nothing about an existing one. Before accepting any schema migration:

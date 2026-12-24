@@ -196,6 +196,10 @@ Each step is independently deployable and reversible: if step 4 misbehaves, roll
 - **Build large indexes without blocking writes** (e.g. Postgres `CREATE INDEX CONCURRENTLY`).
 - **Decouple from code by feature flag** when the cutover is risky, exactly as in the Feature Flag Migration pattern above.
 
+### Dual-Repo Synchronized Mirror
+
+When a migrated crate or module must live inside a host monorepo while keeping its own canonical repository (as compiler toolchains often mirror shared crates), keep **one repository as the source of truth** and sync bidirectionally through a dedicated `git worktree`. Replay each side's commits on the other, record the origin commit in a trailer, skip commits that are themselves sync commits so the mirror does not loop, and document which side wins a conflict.
+
 ## Zombie Code
 
 Zombie code is code that nobody owns but everybody depends on. It's not actively maintained, has no clear owner, and accumulates security vulnerabilities and compatibility issues. Signs:

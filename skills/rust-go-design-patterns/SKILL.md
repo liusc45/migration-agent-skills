@@ -86,6 +86,20 @@ Each row is normally bucket 2 (idiomatic redesign). Keep the observable behavior
 | Interfaces with dozens of methods | Hard to mock, hidden coupling | Split traits by responsibility | Small consumer-defined interfaces |
 | Async everywhere without need (or callbacks) | Complexity, cancellation bugs | Async only for IO concurrency; otherwise sync | Goroutines with context and bounded pools |
 
+## Two-phase pass-by-pass port (compilers, transformers, engines, pipelines)
+
+When porting a system built as an IR plus a sequence of passes, separate **behavioral parity** from **native integration**:
+
+1. **Phase 1 — pass-by-pass port.** Keep the same IR, pass pipeline, pass order, algorithms and error/diagnostic names, so every output can be compared pass by pass against the legacy implementation. Redesign only the data layout for Rust:
+   - **Arenas + integer indices** instead of graphs of references (`Rc<RefCell<T>>`, parent/child pointers): nodes live in an arena and edges are typed indices (newtypes).
+   - **Iterative worklists** instead of recursion whose depth grows with input size, so large inputs cannot overflow the stack.
+   - **`bitflags`** for cheap pass or feature gates instead of many boolean fields or string lookups.
+   - **No cloning of analysis state** across branches or loops; thread one state through and snapshot only where the algorithm truly needs a fork.
+   - **Temporary IR stays out of long-lived arenas**: allocate per-pass scratch data in a short-lived arena or buffer that is dropped or reset after the pass.
+2. **Phase 2 — remove the bridge.** Once parity is locked on the corpus (see `parity-and-shadow-testing`), integrate natively into the target host, AST or runtime and remove the FFI/plugin serialization bridge kept for compatibility.
+
+Industry example: the React Compiler port from TypeScript to Rust kept the same HIR and pass sequence with arena-based data, reaching about 10x the speed of the Babel plugin on isolated logic; Oxc then integrated it natively on its own AST, reaching about 12–16x.
+
 ## Review checklist for a ported unit
 
 - [ ] No class hierarchy reproduced as nested structs with manual "type" flags where an enum or interface fits.

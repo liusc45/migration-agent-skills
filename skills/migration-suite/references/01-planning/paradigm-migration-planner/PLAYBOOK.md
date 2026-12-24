@@ -88,7 +88,7 @@ Then include the following items.
 4. **Equivalence bar:** what "same behavior" means for this migration (exact, normalized, or intentionally different), and how it will be checked.
 5. **Gaps and proposed exits**, clearly marked as pending user decision.
 6. **"What NOT to port"** list (bucket 4) with the target feature that replaces each item.
-7. **Phases/waves in the dependency-graph order of item 11**, each ending with a concrete verification check. Each wave is a bracket: known-good state, one change, run the check; run it even when a tool did the edits.
+7. **Phases/waves in the dependency-graph order of item 11**, each ending with a concrete verification check. Each wave is a bracket: known-good state, one change, run the check; run it even when a tool did the edits. For compiler, transformer or engine ports, plan two phases: a pass-by-pass port that keeps the same IR and pipeline while redesigning data layout for the target (in Rust, arenas + integer indices; see `rust-go-design-patterns`), then native integration that removes the FFI/plugin serialization bridge only after parity is locked.
 8. **Rollback per phase** and how to run source and target side by side if needed.
 9. **Risks and unknowns**, with what would resolve each.
 10. **Checkpoint policy:** by default, ask the user for go-ahead between phases; note if the user authorizes running straight through.
