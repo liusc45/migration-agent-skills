@@ -1,6 +1,6 @@
 # Desktop Application Migration Playbook (Electron / Qt / WPF / WinForms / JavaFX / Swing / Tk -> Tauri v2, Wails, or Native Rust GUI)
 
-Use this guide when evaluating or planning a migration of a **desktop application** to **Tauri v2 (Rust)** ([v2.tauri.app](https://v2.tauri.app/)), **Wails (Go)**, a **single-codebase Rust UI** (**Dioxus** Desktop / Fullstack, with Web, Mobile, and SSR targets), a **GPU-rendered Rust UI** (**GPUI**, [gpui.rs](https://gpui.rs/)), or a **native Rust GUI** (`egui`, `iced`, `Slint`, `Dioxus Native`), or when deciding to keep the current shell and only extract hot paths. Desktop migrations are non-1:1: the UI toolkit, the WebView engine, the IPC bridge, OS integrations, and the update/signing pipeline all change together.
+Use this guide when evaluating or planning a migration of a **desktop application** to **Tauri v2 (Rust)** ([v2.tauri.app](https://v2.tauri.app/)), **Wails (Go)**, a **single-codebase Rust UI** (**Dioxus** Desktop / Fullstack, with Web, Mobile, and SSR targets), a **GPU-rendered Rust UI** (**GPUI**, [gpui.rs](https://gpui.rs/)), a **native Rust GUI** (`egui`, `iced`, `Slint`, `Dioxus Native`), or a **native Rust GPU UI** such as **Rune** ([anomalyco/rune](https://github.com/anomalyco/rune); standalone MIT framework, pre-release; powers OpenCode Desktop since v2.6.0), or when deciding to keep the current shell and only extract hot paths. Desktop migrations are non-1:1: the UI toolkit, the WebView engine, the IPC bridge, OS integrations, and the update/signing pipeline all change together.
 
 Start with the Step 4 baseline. Before approval, inventory the existing UI and propose any visible changes separately. Plan extraction, prototypes and the rollout below as future waves. Implement only approved work.
 
@@ -15,7 +15,7 @@ Pick the target from [framework_selector.md](framework_selector.md) (desktop row
 
 ### Default desktop target (v6)
 
-**Tauri v2 + Vite+ (`vp`) + Bun is the default desktop target** for fast delivery, the full web ecosystem and accessibility semantics, and small-to-medium teams. **GPUI is the advanced native Rust option** (see the GPUI deep-dive), chosen only when the app needs extreme performance and the team accepts its costs.
+**Tauri v2 + Vite+ (`vp`) + Bun is the default desktop target** for fast delivery, the full web ecosystem and accessibility semantics, and small-to-medium teams. **GPUI is the advanced native Rust option** (see the GPUI deep-dive), chosen only when the app needs extreme performance and the team accepts its costs. A **native Rust GPU UI** such as **Rune** is the advanced option when the same Rust UI must also ship to the browser (WebAssembly/WebGPU); see the Rune deep-dive and its trade-off table.
 
 ### Path B: WebView shell — Tauri v2 (Rust) or Wails (Go)
 - **Rust `Tauri v2`** ([v2.tauri.app](https://v2.tauri.app/)): reuses the existing React/Vue/Svelte/vanilla frontend; Rust commands replace the Electron main process; typed IPC, capability-based permissions, measure installer size and RAM against the baseline.
@@ -26,6 +26,7 @@ Pick the target from [framework_selector.md](framework_selector.md) (desktop row
 ### Path C: Native Rust GUI (no WebView)
 - **Tier 1:** `egui`, `iced`, `Slint` (review license).
 - **Tier 2:** `GPUI` ([gpui.rs](https://gpui.rs/); pre-1.0), `Dioxus Native` (Blitz WGPU renderer; experimental).
+- **Native Rust GPU UI, pre-release:** `Rune` ([anomalyco/rune](https://github.com/anomalyco/rune); standalone MIT framework pinned by git revision; Metal / DX12 / Vulkan plus CPU fallback, WebAssembly + WebGPU for the web). Reference: OpenCode Desktop v2.6.0.
 - **Choose Path C if:** WebView cross-OS drift is unacceptable, the app needs tight GPU/frame control, or the source is a native toolkit (Qt, WPF, WinForms, JavaFX, Swing, Tk) with no web frontend to reuse. Budget for rewriting the UI and re-validating accessibility.
 
 ## Step 2: Source-to-Target Decision Paths
@@ -183,6 +184,51 @@ Reference: [gpui.rs](https://gpui.rs/), [zed-industries/gpui](https://github.com
 ### Mandatory counter-proposals
 - **Counter-proposal A:** **Tauri v2** when an existing web frontend can be reused.
 - **Counter-proposal B:** **Tier 1 native GUI** (`iced` / `Slint`) or **Electron + `napi-rs`** / keep and optimize the current toolkit when pre-1.0 churn or accessibility risk is unacceptable.
+
+## Native Rust GPU UI / Rune Deep-Dive: Custom GPU-Rendered Rust UI for Desktop and Web
+
+**Positioning:** a **native Rust GPU UI** draws the whole UI in Rust on the GPU, with no HTML/CSS/DOM and no WebView or Chromium at startup. It is a third desktop family next to the default **Tauri v2 + Vite+ (`vp`) + Bun** and **Electron**. Two kinds exist:
+
+- **Standalone, adoptable native Rust GUI frameworks:** **GPUI** (pre-1.0), **Slint**, **Iced**, **egui**, and **Dioxus Native** (experimental). These are published for third parties and are the normal choice when a project wants a native Rust UI (see Path C and the GPUI deep-dive).
+- **Rune** ([anomalyco/rune](https://github.com/anomalyco/rune)): a **standalone, open-source (MIT)** native GPU-rendered Rust UI framework from Anomaly (the OpenCode team), not only an internal engine inside OpenCode. It is **pre-release**: the supported way to depend on it is pinning a git revision of `dev` (`rune = { git = "https://github.com/anomalyco/rune", rev = "<dev rev>" }`); its README describes `0.0.0-dev.N` development snapshots under the crates.io name `rune-ui`, which was not published on crates.io when checked on Dec 25, 2026. The crates.io crate named `rune` is an unrelated embeddable scripting language. The earlier [anomalyco/opencode-rune](https://github.com/anomalyco/opencode-rune) repo is archived; OpenCode Desktop now lives in `anomalyco/opencode` `packages/desktop`. Treat Rune as an advanced, fast-moving option: pin a revision and re-check status before locking it.
+
+### Verified Rune architecture (repo docs, Dec 2026)
+- **Targets:** macOS, Windows, Linux, iOS, Android, and the web, from one Rust codebase.
+- **GPU backends:** wgpu with D3D12 on Windows (WARP software fallback), Vulkan on Linux, Vulkan/GLES on Android, Metal on Apple (a native `objc2-metal` backend is the macOS default), and WebGPU on `wasm32`. A software **CPU rasterizer** (`rune-cpu-boot`) covers first-frame startup, GPU-less fallback, and CPU overlays.
+- **Web:** the same UI compiles to WebAssembly and draws on a canvas through **WebGPU**, falling back to the CPU renderer when WebGPU is unavailable (the WebGL2 renderer was retired). Rune's web docs call the web target experimental.
+- **Layout, text, motion:** its own retained flexbox/grid layout engine, Parley-based text shaping, and **Windfoil** GPU text rendering, which computes glyph coverage directly from vector outlines so text stays sharp while zooming.
+- **Tooling:** `rune-cli` (`rune new`, `rune dev`, `rune bundle`), `rune-kit` components, a React migration guide, and headless mode that renders scenes to PNG, dumps the element tree, and replays scripted input.
+
+### Real-world reference: OpenCode Desktop (v2.6.0, Dec 17, 2026)
+Evolution: **Tauri 2 + SolidJS** (web UI in the OS WebView) -> **Electron + SolidJS** (announced Apr 19, 2026) -> **native Rust on Rune** (v2.6.0, Dec 17, 2026).
+- **Why Tauri 2 -> Electron:** the team cited WebKit on macOS/Linux rendering its app slower than Chromium and with style inconsistencies across platforms, startup cost and occasional failures from launching the bundled CLI, and running the TypeScript server inside Electron's Node process ([Moving OpenCode Desktop to Electron](https://dev.to/brendonovich/moving-opencode-desktop-to-electron-4hip)).
+- **Why Electron -> Rune:** v2.6.0 rewrote Desktop from scratch in Rust on Rune. The [v2.6.0 changelog](https://opencode.ai/changelog/v2.6.0) reports "up to 100x faster", UI memory "as low as 40 MB" with CPU rendering and "90 MB" with GPU rendering as reported by Windows Task Manager (excluding the separate `opencode` server process), up to 40% smaller installers, no Chromium spawned at startup, and the same app in the browser through the WebAssembly Rune Web UI embedded in `opencode serve`.
+- **Windfoil in the product:** Settings expose Renderer (`Automatic`, `GPU`, `CPU`) and text rendering modes; Windfoil is the default on Windows and Linux, CoreText antialiasing on macOS.
+- **Browser pane:** the desktop README says the built-in browser pane fetches an isolated **CEF sidecar** (`apps/browser-engine`) lazily on demand ("If you never open it, you never pay for it"). The release notes add that when `browser` is enabled, Desktop downloads a ~134-186 MB browser engine in the background shortly after launch. Plan the sidecar's download, sandbox, and update path as a separate component.
+- **Startup figure, secondary source:** a Hacker News comment comparing two benchmark PRs reports Windows warm startup first paint of **556 ms on Electron** ([opencode#50327](https://github.com/anomalyco/opencode/pull/50327)) vs **38.1 ms first frame on Rune** ([opencode-rune#905](https://github.com/anomalyco/opencode-rune/pull/905)), about 14.6x. This is not an official side-by-side measurement; re-measure on your own app.
+- **Lesson:** moving between shells is cheap only if the UI is rewritten anyway. OpenCode changed desktop shells twice in about eight months; each move had a concrete measured or platform reason, not a framework preference.
+
+### Choosing between Tauri 2 + Vite+ / Bun, Electron, and a native Rust GPU UI
+
+| Choose | When | Give up / watch |
+| --- | --- | --- |
+| **Tauri v2 + Vite+ (`vp`) + Bun** (default) | Existing React/Vue/Svelte/vanilla frontend worth keeping; web-first team; incremental Electron migration; official plugins, updater, and desktop + mobile from one project; small-to-medium teams | Per-OS WebView drift (WebView2 / WKWebView / WebKitGTK); Chromium-only behavior |
+| **Electron** (keep, or move to it) | Exact Chromium behavior is required (rendering parity, codecs, WebRTC, extensions, DevTools); WebView drift across OSes is the measured pain; the app needs Node in the main process; signing/updater migration risk outweighs savings | Larger bundle and memory; Chromium update cadence |
+| **Standalone native Rust GUI** (GPUI, Slint, Iced, egui, Dioxus Native) | UI is rewritten anyway; no WebView drift wanted; native toolkit source (Qt, WPF, WinForms, JavaFX, Swing, Tk); team is Rust-first | UI rewrite; accessibility must be rebuilt and tested; smaller widget ecosystem |
+| **Rune** (custom-engine class, standalone but pre-release) | Same reasons as a native Rust GPU UI, **plus** one Rust UI must ship as native desktop and as a WebAssembly/WebGPU web app; extreme startup/memory targets on a dense, text-heavy workspace | Pre-release API and git-pinned dependency; full UI rewrite in Rust; browser engine only through a separate sidecar; verify accessibility and platform integrations |
+
+**Decision rules:**
+1. Keep **Tauri v2 + Vite+ (`vp`) + Bun** as the default whenever a web frontend can be reused and WebView differences are acceptable or testable on the OS matrix.
+2. Electron is justified when Chromium parity or Node integration is a requirement, or when WebView drift is the proven problem and the UI must stay web technology (OpenCode's Tauri -> Electron step).
+3. A native Rust GPU UI makes sense when the UI is being rewritten anyway and startup, memory, frame pacing, or identical rendering across OSes is the measured goal. Prefer a standalone framework (GPUI, Slint, Iced, egui) unless the product also needs the same UI in the browser through WebAssembly/WebGPU, where Rune is the reference design.
+4. Always compare against Path A (keep the shell, extract hot paths) and measure against the Step 4 baseline before recommending a shell change.
+
+### Risks specific to a native Rust GPU UI / Rune migration
+- **Full UI rewrite:** JS/TS components, npm libraries, and UI tests do not carry over; inventory every screen and widget.
+- **Pre-release dependency (Rune):** pin a `dev` revision, keep every Rune dependency on the same URL and revision, and budget upgrade time.
+- **Web content:** embedded web pages need a separate engine (OpenCode uses an on-demand CEF sidecar), with its own download size, sandbox, and updates.
+- **Accessibility, IME, and platform integration:** custom-drawn UI must expose roles and labels explicitly; test screen readers, IME/BiDi, Wayland/X11, updater, signing, tray, and deep links per OS.
+- **Benchmark claims:** vendor "up to Nx" figures are not a baseline; measure cold/warm start, memory, and frame pacing on your own OS matrix.
 
 ## Step 4: Desktop-Specific Baseline Metrics (Stage 0)
 

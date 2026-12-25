@@ -4,7 +4,7 @@ Keep existing UI behavior unless the change is explicitly approved. Verify the s
 
 ---
 
-**Default vs advanced (v6):** **Tauri v2 + Vite+ (`vp`) + Bun** is the default desktop target (fast delivery, web ecosystem and accessibility, small-to-medium teams). **GPUI** is the advanced native option for extreme performance (120 FPS GPU rendering, ~290 MB RAM vs multi-GB Electron, sub-second cold start, no GC pauses) when the team accepts pre-1.0 API churn, experimental AccessKit accessibility maturity, and OS webviews for embedded web content. Linux builds follow the three-container matrix in Layer 03 `ci-cd-and-automation` → `references/rust-go-container-ci-and-deploy.md`.
+**Default vs advanced (v6):** **Tauri v2 + Vite+ (`vp`) + Bun** is the default desktop target (fast delivery, web ecosystem and accessibility, small-to-medium teams). **GPUI** is the advanced native option for extreme performance (120 FPS GPU rendering, ~290 MB RAM vs multi-GB Electron, sub-second cold start, no GC pauses) when the team accepts pre-1.0 API churn, experimental AccessKit accessibility maturity, and OS webviews for embedded web content. **Rune** ([anomalyco/rune](https://github.com/anomalyco/rune); MIT, pre-release, pinned by `dev` git revision) is the native Rust GPU UI option when one Rust UI must also ship to the browser through WebAssembly/WebGPU (see section 7). Linux builds follow the three-container matrix in Layer 03 `ci-cd-and-automation` → `references/rust-go-container-ci-and-deploy.md`.
 
 ## 1. Tauri v2 (Web UI + Rust Core, Desktop & Mobile)
 
@@ -131,3 +131,28 @@ Keep existing UI behavior unless the change is explicitly approved. Verify the s
 
 ### Clean code & minimal-surface discipline
 - Keep panel drawing functions taking `(&mut ui, &mut DomainState)`; avoid inventing retained-mode widget hierarchies on top of an immediate-mode library.
+
+---
+
+## 7. Rune (Native Rust GPU UI for Desktop, Mobile & Web — OpenCode Desktop v2.6.0)
+
+*Target fit:* Pre-release, standalone MIT native GPU-rendered Rust UI ([anomalyco/rune](https://github.com/anomalyco/rune)) for apps whose UI is written in Rust and must run natively (Metal / DX12 / Vulkan, CPU fallback) and, experimentally, in the browser (WebAssembly + WebGPU). Real-world reference: OpenCode Desktop v2.6.0 (Dec 17, 2026), which moved Tauri 2 + SolidJS -> Electron + SolidJS -> native Rust on Rune. *(Framework selection and trade-offs live in Layer 01 `framework_selector.md` and `desktop_migration.md`.)*
+
+### Day-2 maintenance & adding a new feature
+- **Dependency:** pin one `dev` git revision for every Rune dependency (`rune = { git = "https://github.com/anomalyco/rune", rev = "<dev rev>" }`); all Rune lines must share the same URL and `rev`. `rune new` scaffolds a project with a pinned revision; `rune dev`, `rune check`, and `rune bundle` cover the dev loop and signed desktop packages.
+- **Core model:** app state is a plain Rust struct; a view function `fn view(s: &State, cx: &mut Cx<State>) -> El` builds an element tree (`col()`, `el()`, `text()`) with builder styling, keys, and springs (`.motion(...)`). `rune::run(AppSpec::new(...))` opens the window.
+- **Adding a feature:** add state fields, extend the view, and handle input with callbacks such as `.on_press(|s: &mut State| ...)`. Give interactive elements a stable `.key(...)`, `.role(...)`, `.label(...)`, and `.focusable(true)` so accessibility and tests can find them.
+- **Testing:** Rune runs headless. Unit tests drive a `Runtime` directly (pointer events, `rt.frame(dt)`, `rt.presented(key)`); the binary can render scenes to PNG (`--snap out.png --scene <name>`), dump the element tree, and replay scripted input. Use these for UI regression checks on each OS.
+- **Rendering & text:** Settings-style renderer choice (GPU / CPU) and text modes exist in OpenCode; Windfoil GPU outline text is the default on Windows and Linux there. Keep a CPU-rendering smoke test for GPU-less machines and VMs.
+- **Web target:** build the same UI for `wasm32`; match `wasm-bindgen-cli` to the locked `wasm-bindgen` version. Browsers without WebGPU fall back to the CPU renderer.
+- **Embedded web content:** Rune has no bundled browser. OpenCode puts its built-in browser in an isolated CEF sidecar (`apps/browser-engine`) loaded on demand; plan that sidecar's download, sandbox, and updates separately.
+
+### Real pitfalls & anti-patterns
+- **Floating `dev` dependency:** tracking the `dev` branch without a pinned `rev` makes builds change under you; pin and bump deliberately, checking Rune's changelog.
+- **Mixed Rune sources:** different git URLs or revisions across Rune dependencies build two copies of Rune or skip patches.
+- **Missing accessibility metadata:** custom-drawn controls without roles, labels, and focus are invisible to screen readers; test with VoiceOver, Narrator, and Orca.
+- **Treating vendor benchmarks as your baseline:** re-measure startup, memory, and frame pacing on your own app and OS matrix.
+
+### Clean code & minimal-surface discipline
+- Keep domain logic in plain Rust modules outside view functions; views read state and emit intent callbacks.
+- Prefer `rune-kit` components over custom-drawn widgets unless the design needs them.
